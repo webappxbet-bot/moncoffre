@@ -54,7 +54,6 @@ export function App() {
     setBudgetLimit,
     applyAutoBudgets,
     setCurrency,
-    setSavingsTargetRate,
     toggleDarkMode,
     resetDemoData,
     clearAllData,
@@ -110,20 +109,24 @@ export function App() {
     setModalOpen(true);
   };
 
-  const handleSaveTx = (tx: Omit<Transaction, 'id'>, editId?: string) => {
+  const handleSaveTx = (
+    tx: Omit<Transaction, 'id'>,
+    editId?: string,
+    newGoalNameIfMissing?: string
+  ) => {
     if (editId) {
       updateTransaction(editId, tx);
     } else {
-      addTransaction(tx);
+      addTransaction(tx, newGoalNameIfMissing);
     }
   };
 
   const navItems: { id: NavTab; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
     { id: 'dashboard', label: 'Tableau de bord', icon: LayoutDashboard },
-    { id: 'assistant', label: 'Assistant IA', icon: Sparkles },
-    { id: 'transactions', label: 'Opérations', icon: ArrowLeftRight },
     { id: 'savings', label: 'Épargne', icon: PiggyBank },
+    { id: 'transactions', label: 'Opérations', icon: ArrowLeftRight },
     { id: 'budgets', label: 'Budgets', icon: SlidersHorizontal },
+    { id: 'assistant', label: 'Assistant', icon: Sparkles },
   ];
 
   return (
@@ -305,6 +308,22 @@ export function App() {
                 {state.darkMode ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4" />}
               </button>
 
+              {(state.transactions.length > 0 || state.goals.length > 0 || state.budgets.length > 0) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (window.confirm('Tout remettre à 0 (effacer toutes les opérations, épargnes et budgets) ?')) {
+                      clearAllData();
+                    }
+                  }}
+                  className="inline-flex items-center gap-1 px-2.5 py-2 rounded-xl border border-rose-200 dark:border-rose-500/30 bg-rose-50 dark:bg-rose-500/10 text-rose-600 dark:text-rose-400 hover:bg-rose-100 dark:hover:bg-rose-500/20 text-xs font-semibold transition-colors cursor-pointer"
+                  title="Tout effacer et remettre à 0"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">Tout effacer</span>
+                </button>
+              )}
+
               <button
                 type="button"
                 onClick={() => openQuickAdd('expense')}
@@ -327,10 +346,9 @@ export function App() {
                 goals={state.goals}
                 selectedMonth={selectedMonth}
                 currency={state.currency}
-                savingsTargetRate={state.savingsTargetRate}
                 darkMode={state.darkMode}
-                onQuickAdd={openQuickAdd}
                 onAddTransaction={addTransaction}
+                onDeleteTransaction={deleteTransaction}
                 onNavigate={setActiveTab}
                 onEditTransaction={openEditTx}
               />
@@ -342,7 +360,6 @@ export function App() {
                 allTransactions={state.transactions}
                 budgets={state.budgets}
                 currency={state.currency}
-                savingsTargetRate={state.savingsTargetRate}
                 onAddTransaction={addTransaction}
                 onApplyAutoBudgets={applyAutoBudgets}
               />
@@ -366,11 +383,10 @@ export function App() {
                 allTransactions={state.transactions}
                 goals={state.goals}
                 currency={state.currency}
-                savingsTargetRate={state.savingsTargetRate}
-                onSetSavingsTargetRate={setSavingsTargetRate}
                 onAddGoal={addGoal}
                 onDeleteGoal={deleteGoal}
                 onContributeGoal={contributeToGoal}
+                onDeleteTransaction={deleteTransaction}
               />
             )}
 
@@ -421,6 +437,7 @@ export function App() {
           setEditingTx(null);
         }}
         onSave={handleSaveTx}
+        onDelete={deleteTransaction}
       />
     </div>
   );

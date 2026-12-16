@@ -251,7 +251,8 @@ export function SharedGoalView({ goalId }: SharedGoalViewProps) {
                       <p className="text-xs text-slate-400">{formatDateFR(dep.date)}</p>
                     </div>
                     <span className="font-bold text-teal-700 dark:text-teal-300 tabular-nums shrink-0">
-                      +{formatMoney(dep.amount, data.currency)}
+                      {dep.amount >= 0 ? '+' : '−'}
+                      {formatMoney(Math.abs(dep.amount), data.currency)}
                     </span>
                   </div>
                 ))}

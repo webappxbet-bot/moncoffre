@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ArrowDownLeft, ArrowUpRight, PiggyBank, X } from 'lucide-react';
+import { ArrowDownLeft, ArrowUpRight, PiggyBank, Trash2, X } from 'lucide-react';
 import { CATEGORIES, CURRENCIES } from '../data/defaults';
 import type {
   CurrencyCode,
@@ -16,7 +16,12 @@ interface TransactionModalProps {
   currency: CurrencyCode;
   goals: SavingsGoal[];
   onClose: () => void;
-  onSave: (tx: Omit<Transaction, 'id'>, editId?: string) => void;
+  onSave: (
+    tx: Omit<Transaction, 'id'>,
+    editId?: string,
+    newGoalNameIfMissing?: string
+  ) => void;
+  onDelete?: (id: string) => void;
 }
 
 export function TransactionModal({
@@ -27,6 +32,7 @@ export function TransactionModal({
   goals,
   onClose,
   onSave,
+  onDelete,
 }: TransactionModalProps) {
   const [type, setType] = useState<TransactionType>(initialType);
   const [title, setTitle] = useState('');
@@ -35,6 +41,7 @@ export function TransactionModal({
   const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [note, setNote] = useState('');
   const [goalId, setGoalId] = useState('');
+  const [newGoalName, setNewGoalName] = useState('');
 
   const filteredCategories = CATEGORIES.filter((c) => c.type === type);
   const symbol = CURRENCIES[currency]?.symbol ?? '€';
@@ -57,9 +64,10 @@ export function TransactionModal({
       setCategory(defaultCat);
       setDate(new Date().toISOString().slice(0, 10));
       setNote('');
-      setGoalId('');
+      setGoalId(goals[0]?.id ?? '__new__');
+      setNewGoalName('');
     }
-  }, [isOpen, editingTransaction, initialType]);
+  }, [isOpen, editingTransaction, initialType, goals]);
 
   useEffect(() => {
     if (!filteredCategories.some((c) => c.id === category)) {
@@ -83,6 +91,9 @@ export function TransactionModal({
     const numericAmount = parseFloat(amount.replace(',', '.'));
     if (!title.trim() || Number.isNaN(numericAmount) || numericAmount <= 0) return;
 
+    const isNewGoal = type === 'savings' && (goals.length === 0 || goalId === '__new__');
+    const chosenGoalName = newGoalName.trim() || 'Mon épargne';
+
     onSave(
       {
         type,
@@ -91,9 +102,10 @@ export function TransactionModal({
         category: category || filteredCategories[0]?.id || 'autres_depenses',
         date,
         note: note.trim() || undefined,
-        goalId: type === 'savings' && goalId ? goalId : undefined,
+        goalId: type === 'savings' && !isNewGoal && goalId ? goalId : undefined,
       },
-      editingTransaction?.id
+      editingTransaction?.id,
+      isNewGoal ? chosenGoalName : undefined
     );
     onClose();
   };
@@ -254,62 +266,101 @@ export function TransactionModal({
             </div>
           </div>
 
-          {/* Optional Savings Goal Link */}
-          {type === 'savings' && goals.length > 0 && (
-            <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
-                Associer à un objectif d’épargne (optionnel)
+          {/* Savings Goal Link (always structured when type === 'savings') */}
+          {type === 'savings' && (
+            <div className="space-y-2">
+              <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                Dans quelle épargne ?
               </label>
-              <select
-                value={goalId}
-                onChange={(e) => setGoalId(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 px-4 py-2.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-500"
-              >
-                <option value="">Aucun objectif spécifique</option>
-                {goals.map((g) => (
-                  <option key={g.id} value={g.id}>
-                    {g.name}
-                  </option>
-                ))}
-              </select>
+              {goals.length > 0 && (
+                <select
+                  value={goalId}
+                  onChange={(e) => setGoalId(e.target.value)}
+                  className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 px-4 py-2.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-teal-500/40"
+                >
+                  {goals.map((g) => (
+                    <option key={g.id} value={g.id}>
+                      {g.name}
+                    </option>
+                  ))}
+                  <option value="__new__">+ Créer une nouvelle épargne...</option>
+                </select>
+              )}
+              {(goals.length === 0 || goalId === '__new__') && (
+                <input
+                  type="text"
+                  placeholder="Nom de la nouvelle épargne (ex : Voyage, Urgence...)"
+                  value={newGoalName}
+                  onChange={(e) => setNewGoalName(e.target.value)}
+                  className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 px-4 py-2.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-teal-500/40"
+                />
+              )}
             </div>
           )}
 
-          {/* Note */}
+          {/* Note / Provenance */}
           <div>
             <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
-              Note (optionnel)
+              {type === 'savings'
+                ? 'D’où ça vient ? (provenance)'
+                : type === 'income'
+                ? 'Comment c’est entré ? (optionnel)'
+                : 'Détail / Note (optionnel)'}
             </label>
             <input
               type="text"
-              placeholder="Ajouter un détail ou une référence..."
+              placeholder={
+                type === 'savings'
+                  ? 'Ex : Salaire, Extra, Espèces...'
+                  : type === 'income'
+                  ? 'Ex : Mobile Money, Virement, Client...'
+                  : 'Ajouter un détail...'
+              }
               value={note}
               onChange={(e) => setNote(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 px-4 py-2 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-500"
+              className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 px-4 py-2 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-teal-500/40"
             />
           </div>
 
           {/* Actions */}
-          <div className="flex items-center justify-end gap-3 pt-2">
-            <button
-              type="button"
-              onClick={onClose}
-              className="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
-            >
-              Annuler
-            </button>
-            <button
-              type="submit"
-              className={`px-5 py-2.5 rounded-xl text-sm font-semibold text-white shadow-sm transition-all cursor-pointer ${
-                type === 'income'
-                  ? 'bg-emerald-600 hover:bg-emerald-700'
-                  : type === 'savings'
-                  ? 'bg-teal-600 hover:bg-teal-700'
-                  : 'bg-rose-600 hover:bg-rose-700'
-              }`}
-            >
-              {editingTransaction ? 'Enregistrer' : 'Ajouter'}
-            </button>
+          <div className="flex items-center justify-between gap-3 pt-2">
+            {editingTransaction && onDelete ? (
+              <button
+                type="button"
+                onClick={() => {
+                  onDelete(editingTransaction.id);
+                  onClose();
+                }}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-500/15 transition-colors cursor-pointer"
+              >
+                <Trash2 className="w-4 h-4" />
+                Supprimer
+              </button>
+            ) : (
+              <div />
+            )}
+
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={onClose}
+                className="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+              >
+                Annuler
+              </button>
+              <button
+                type="submit"
+                className={`px-5 py-2.5 rounded-xl text-sm font-semibold text-white shadow-sm transition-all cursor-pointer ${
+                  type === 'income'
+                    ? 'bg-emerald-600 hover:bg-emerald-700'
+                    : type === 'savings'
+                    ? 'bg-teal-600 hover:bg-teal-700'
+                    : 'bg-rose-600 hover:bg-rose-700'
+                }`}
+              >
+                {editingTransaction ? 'Enregistrer' : 'Ajouter'}
+              </button>
+            </div>
           </div>
         </form>
       </div>

@@ -25,7 +25,6 @@ interface AssistantViewProps {
   allTransactions: Transaction[];
   budgets: CategoryBudget[];
   currency: CurrencyCode;
-  savingsTargetRate: number;
   onAddTransaction: (tx: Omit<Transaction, 'id'>) => void;
   onApplyAutoBudgets: (newBudgets: CategoryBudget[]) => void;
 }
@@ -141,7 +140,6 @@ export function AssistantView({
   allTransactions,
   budgets,
   currency,
-  savingsTargetRate,
   onAddTransaction,
   onApplyAutoBudgets,
 }: AssistantViewProps) {
@@ -149,7 +147,7 @@ export function AssistantView({
   const [addedBanner, setAddedBanner] = useState<string | null>(null);
   const [appliedBanner, setAppliedBanner] = useState(false);
 
-  // Period metrics
+  // Period metrics (100% consistent with Dashboard: Solde = Entrées - Dépenses - Épargne)
   const periodStats = useMemo(() => {
     const income = transactions
       .filter((t) => t.type === 'income')
@@ -157,7 +155,13 @@ export function AssistantView({
     const expense = transactions
       .filter((t) => t.type === 'expense')
       .reduce((s, t) => s + t.amount, 0);
-    const netSaved = income - expense;
+    const saved = Math.max(
+      0,
+      transactions
+        .filter((t) => t.type === 'savings')
+        .reduce((s, t) => s + t.amount, 0)
+    );
+    const availableBalance = income - expense - saved;
 
     const now = new Date();
     const dayOfMonth = Math.max(1, now.getDate());
@@ -166,11 +170,8 @@ export function AssistantView({
 
     const avgDailyExpense = expense / dayOfMonth;
     const projectedMonthExpense = Math.round(avgDailyExpense * daysInMonth);
-    const projectedMonthSavings = income - projectedMonthExpense;
 
-    const targetSavingsAmount = Math.round((income * savingsTargetRate) / 100);
-    const safeSpendRemaining = Math.max(0, income - targetSavingsAmount - expense);
-    const safeDailyAllowance = Math.round(safeSpendRemaining / remainingDays);
+    const safeDailyAllowance = Math.max(0, Math.round(availableBalance / remainingDays));
 
     // Top expense category
     const byCat = new Map<string, number>();
@@ -192,39 +193,38 @@ export function AssistantView({
       .filter((a) => a.limit > 0 && a.pct >= 80)
       .sort((a, b) => b.pct - a.pct);
 
-    // Average monthly savings across all months with data
-    const monthTotals = new Map<string, { inc: number; exp: number }>();
-    allTransactions.forEach((t) => {
-      const mk = t.date.slice(0, 7);
-      const cur = monthTotals.get(mk) ?? { inc: 0, exp: 0 };
-      if (t.type === 'income') cur.inc += t.amount;
-      if (t.type === 'expense') cur.exp += t.amount;
-      monthTotals.set(mk, cur);
-    });
-    const monthCount = Math.max(1, monthTotals.size);
-    const avgMonthlyNet =
-      Array.from(monthTotals.values()).reduce((s, m) => s + (m.inc - m.exp), 0) / monthCount;
+    // Average monthly actual savings across months that have savings
+    const monthSavings = new Map<string, number>();
+    allTransactions
+      .filter((t) => t.type === 'savings')
+      .forEach((t) => {
+        const mk = t.date.slice(0, 7);
+        monthSavings.set(mk, (monthSavings.get(mk) ?? 0) + t.amount);
+      });
+    const avgMonthlySaved =
+      monthSavings.size > 0
+        ? Array.from(monthSavings.values()).reduce((s, v) => s + v, 0) / monthSavings.size
+        : 0;
 
     return {
       income,
       expense,
-      netSaved,
+      saved,
+      availableBalance,
       remainingDays,
       avgDailyExpense: Math.round(avgDailyExpense),
       projectedMonthExpense,
-      projectedMonthSavings,
       safeDailyAllowance,
       topCategory,
       alerts,
-      projected6Months: Math.round(Math.max(0, avgMonthlyNet) * 6),
-      projected12Months: Math.round(Math.max(0, avgMonthlyNet) * 12),
+      projected6Months: Math.round(Math.max(0, avgMonthlySaved) * 6),
+      projected12Months: Math.round(Math.max(0, avgMonthlySaved) * 12),
     };
-  }, [transactions, allTransactions, budgets, savingsTargetRate]);
+  }, [transactions, allTransactions, budgets]);
 
-  // Auto-distributor state (50/30/20 customizable)
-  const [simIncome, setSimIncome] = useState<string>(() =>
-    String(periodStats.income > 0 ? periodStats.income : 150000)
-  );
+  // Auto-distributor state (starts cleanly from actual income, 0 when empty)
+  const [customSimIncome, setCustomSimIncome] = useState<string | null>(null);
+  const simIncome = customSimIncome ?? (periodStats.income > 0 ? String(periodStats.income) : '');
   const [needsPct, setNeedsPct] = useState(50);
   const [wantsPct, setWantsPct] = useState(30);
   const savingsPct = Math.max(0, 100 - needsPct - wantsPct);
@@ -234,14 +234,14 @@ export function AssistantView({
   const wantsAmount = Math.round((numericSimIncome * wantsPct) / 100);
   const saveAmount = Math.round((numericSimIncome * savingsPct) / 100);
 
-  // Goal simulator state
-  const [goalTarget, setGoalTarget] = useState('250000');
+  // Goal simulator state (clean empty default instead of fake 250000)
+  const [goalTarget, setGoalTarget] = useState('');
   const [goalMonths, setGoalMonths] = useState('6');
   const numericGoalTarget = Math.max(0, parseFloat(goalTarget.replace(',', '.')) || 0);
   const numericGoalMonths = Math.max(1, parseInt(goalMonths, 10) || 1);
-  const perMonth = Math.ceil(numericGoalTarget / numericGoalMonths);
-  const perWeek = Math.ceil(perMonth / 4.33);
-  const perDay = Math.ceil(perMonth / 30);
+  const perMonth = numericGoalTarget > 0 ? Math.ceil(numericGoalTarget / numericGoalMonths) : 0;
+  const perWeek = numericGoalTarget > 0 ? Math.ceil(perMonth / 4.33) : 0;
+  const perDay = numericGoalTarget > 0 ? Math.ceil(perMonth / 30) : 0;
 
   const parsedPreview = useMemo(() => parseSmartInput(smartInput), [smartInput]);
   const symbol = CURRENCIES[currency]?.symbol ?? 'FCFA';
@@ -392,7 +392,7 @@ export function AssistantView({
             {formatMoney(periodStats.safeDailyAllowance, currency)}
           </div>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1.5">
-            À dépenser max par jour sur les {periodStats.remainingDays} jours restants pour tenir votre objectif de {savingsTargetRate}% d’épargne.
+            Votre solde disponible réparti sur les {periodStats.remainingDays} jours restants du mois.
           </p>
         </div>
 
@@ -447,11 +447,11 @@ export function AssistantView({
                 </p>
               </div>
             </div>
-            {periodStats.income > 0 && (
+            {periodStats.income > 0 && customSimIncome !== null && (
               <button
                 type="button"
-                onClick={() => setSimIncome(String(periodStats.income))}
-                className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer"
+                onClick={() => setCustomSimIncome(null)}
+                className="text-xs font-semibold text-teal-600 dark:text-teal-400 hover:underline cursor-pointer"
               >
                 Utiliser mes entrées ({formatMoney(periodStats.income, currency)})
               </button>
@@ -466,9 +466,10 @@ export function AssistantView({
               type="number"
               min="0"
               step="1000"
+              placeholder="Entrez un revenu (ex : 100000)"
               value={simIncome}
-              onChange={(e) => setSimIncome(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 px-4 py-2.5 text-lg font-extrabold tabular-nums text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/40"
+              onChange={(e) => setCustomSimIncome(e.target.value)}
+              className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 px-4 py-2.5 text-lg font-extrabold tabular-nums text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-teal-500/40"
             />
           </div>
 
@@ -572,11 +573,12 @@ export function AssistantView({
               </label>
               <input
                 type="number"
-                min="1000"
+                min="0"
                 step="5000"
+                placeholder="Ex : 100000"
                 value={goalTarget}
                 onChange={(e) => setGoalTarget(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 px-3 py-2 text-sm font-bold tabular-nums text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/40"
+                className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 px-3 py-2 text-sm font-bold tabular-nums text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-teal-500/40"
               />
             </div>
             <div>

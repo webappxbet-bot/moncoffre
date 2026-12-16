@@ -4,10 +4,10 @@ import {
   ArrowRight,
   ArrowUpRight,
   CheckCircle2,
+  Edit3,
   PiggyBank,
   Plus,
-  TrendingDown,
-  TrendingUp,
+  Trash2,
   Wallet,
 } from 'lucide-react';
 import {
@@ -36,7 +36,6 @@ import {
   formatMonthShort,
   getLastNMonthKeys,
   getMonthKey,
-  getPreviousMonthKey,
 } from '../utils/format';
 import { CategoryIcon } from './CategoryIcon';
 
@@ -46,10 +45,9 @@ interface DashboardViewProps {
   goals: SavingsGoal[];
   selectedMonth: string;
   currency: CurrencyCode;
-  savingsTargetRate: number;
   darkMode: boolean;
-  onQuickAdd: (type: TransactionType) => void;
-  onAddTransaction: (tx: Omit<Transaction, 'id'>) => void;
+  onAddTransaction: (tx: Omit<Transaction, 'id'>, newGoalNameIfMissing?: string) => void;
+  onDeleteTransaction: (id: string) => void;
   onNavigate: (tab: NavTab) => void;
   onEditTransaction: (tx: Transaction) => void;
 }
@@ -60,18 +58,19 @@ export function DashboardView({
   goals,
   selectedMonth,
   currency,
-  savingsTargetRate,
   darkMode,
-  onQuickAdd,
   onAddTransaction,
+  onDeleteTransaction,
   onNavigate,
   onEditTransaction,
 }: DashboardViewProps) {
-  // Direct inline quick-entry state ("J'ai reçu" / "J'ai dépensé" / "J'ai épargné")
   const [quickType, setQuickType] = useState<TransactionType>('income');
   const [quickAmount, setQuickAmount] = useState('');
   const [quickCategory, setQuickCategory] = useState('salaire');
-  const [quickGoalId, setQuickGoalId] = useState(goals[0]?.id ?? '');
+  const [quickGoalChoice, setQuickGoalChoice] = useState<string>(() =>
+    goals[0]?.id ?? '__new__'
+  );
+  const [newGoalName, setNewGoalName] = useState('');
   const [quickDetail, setQuickDetail] = useState('');
   const [quickToast, setQuickToast] = useState<string | null>(null);
 
@@ -86,8 +85,8 @@ export function DashboardView({
     setQuickType(next);
     const firstCat = CATEGORIES.find((c) => c.type === next)?.id ?? '';
     setQuickCategory(firstCat);
-    if (next === 'savings' && !quickGoalId && goals[0]) {
-      setQuickGoalId(goals[0].id);
+    if (next === 'savings') {
+      setQuickGoalChoice(goals[0]?.id ?? '__new__');
     }
   };
 
@@ -95,41 +94,50 @@ export function DashboardView({
     e.preventDefault();
     const numeric = parseFloat(quickAmount.replace(',', '.'));
     if (Number.isNaN(numeric) || numeric <= 0) return;
-    const catMeta = getCategoryMeta(quickCategory);
-    const selectedGoal = goals.find((g) => g.id === quickGoalId);
 
-    const title =
-      quickType === 'savings'
-        ? selectedGoal
-          ? `Épargne — ${selectedGoal.name}`
-          : quickDetail.trim() || catMeta.label
-        : quickDetail.trim() || catMeta.label;
+    if (quickType === 'savings') {
+      const isCreatingNew = goals.length === 0 || quickGoalChoice === '__new__';
+      const chosenNewName = newGoalName.trim() || 'Mon épargne';
+      const selectedGoal = goals.find((g) => g.id === quickGoalChoice);
 
-    onAddTransaction({
-      type: quickType,
-      title,
-      amount: numeric,
-      category: quickCategory,
-      date: new Date().toISOString().slice(0, 10),
-      goalId: quickType === 'savings' && quickGoalId ? quickGoalId : undefined,
-      note:
-        quickType === 'savings' && quickDetail.trim()
-          ? `Provenance : ${quickDetail.trim()}`
-          : undefined,
-    });
+      onAddTransaction(
+        {
+          type: 'savings',
+          title: `Épargne — ${isCreatingNew ? chosenNewName : selectedGoal?.name ?? 'Épargne'}`,
+          amount: numeric,
+          category: 'projet',
+          date: new Date().toISOString().slice(0, 10),
+          goalId: isCreatingNew ? undefined : quickGoalChoice,
+          note: quickDetail.trim() ? `Provenance : ${quickDetail.trim()}` : undefined,
+        },
+        isCreatingNew ? chosenNewName : undefined
+      );
+      setNewGoalName('');
+    } else {
+      const catMeta = getCategoryMeta(quickCategory);
+      onAddTransaction({
+        type: quickType,
+        title: quickDetail.trim() || catMeta.label,
+        amount: numeric,
+        category: quickCategory,
+        date: new Date().toISOString().slice(0, 10),
+      });
+    }
 
     setQuickAmount('');
     setQuickDetail('');
     setQuickToast(
       quickType === 'income'
-        ? `Entrée de ${formatMoney(numeric, currency)} enregistrée — calculs mis à jour !`
+        ? `Entrée de ${formatMoney(numeric, currency)} ajoutée`
         : quickType === 'savings'
-        ? `Épargne de ${formatMoney(numeric, currency)} enregistrée — calculs mis à jour !`
-        : `Dépense de ${formatMoney(numeric, currency)} enregistrée — calculs mis à jour !`
+        ? `Épargne de ${formatMoney(numeric, currency)} ajoutée`
+        : `Dépense de ${formatMoney(numeric, currency)} ajoutée`
     );
-    setTimeout(() => setQuickToast(null), 3500);
+    setTimeout(() => setQuickToast(null), 3000);
   };
 
+  // 100% Unified Financial Equation:
+  // Solde disponible = Entrées − Dépenses − Épargne mise de côté
   const stats = useMemo(() => {
     const income = transactions
       .filter((t) => t.type === 'income')
@@ -137,47 +145,30 @@ export function DashboardView({
     const expense = transactions
       .filter((t) => t.type === 'expense')
       .reduce((acc, t) => acc + t.amount, 0);
-    const explicitSavings = transactions
+    const savedPeriod = transactions
       .filter((t) => t.type === 'savings')
       .reduce((acc, t) => acc + t.amount, 0);
 
-    const netSaved = income - expense;
-    const savingsRate = income > 0 ? Math.round((netSaved / income) * 100) : 0;
-    const availableBalance = income - expense - explicitSavings;
+    const availableBalance = income - expense - savedPeriod;
+    const savingsRate =
+      income > 0 ? Math.max(0, Math.round((savedPeriod / income) * 100)) : 0;
 
-    let prevIncome = 0;
-    let prevExpense = 0;
-    if (selectedMonth !== 'all') {
-      const prevKey = getPreviousMonthKey(selectedMonth);
-      const prevTxs = allTransactions.filter((t) => getMonthKey(t.date) === prevKey);
-      prevIncome = prevTxs
-        .filter((t) => t.type === 'income')
-        .reduce((acc, t) => acc + t.amount, 0);
-      prevExpense = prevTxs
-        .filter((t) => t.type === 'expense')
-        .reduce((acc, t) => acc + t.amount, 0);
-    }
-
-    const totalGoalsSaved = goals.reduce((acc, g) => acc + g.currentAmount, 0);
-    const totalAllTimeNet = allTransactions.reduce((acc, t) => {
+    const totalAllTimeSaved = goals.reduce((acc, g) => acc + g.currentAmount, 0);
+    const totalAllTimeAvailable = allTransactions.reduce((acc, t) => {
       if (t.type === 'income') return acc + t.amount;
-      if (t.type === 'expense') return acc - t.amount;
-      return acc;
+      return acc - t.amount; // subtracts both expenses and net savings
     }, 0);
 
     return {
       income,
       expense,
-      explicitSavings,
-      netSaved,
-      savingsRate,
+      savedPeriod: Math.max(0, savedPeriod),
       availableBalance,
-      prevIncome,
-      prevExpense,
-      totalGoalsSaved,
-      totalAllTimeNet,
+      savingsRate,
+      totalAllTimeSaved,
+      totalAllTimeAvailable,
     };
-  }, [transactions, allTransactions, goals, selectedMonth]);
+  }, [transactions, allTransactions, goals]);
 
   const monthlyChartData = useMemo(() => {
     const keys = getLastNMonthKeys(6, selectedMonth);
@@ -189,7 +180,10 @@ export function DashboardView({
       const depenses = mTxs
         .filter((t) => t.type === 'expense')
         .reduce((s, t) => s + t.amount, 0);
-      const epargne = Math.max(0, entrees - depenses);
+      const epargne = Math.max(
+        0,
+        mTxs.filter((t) => t.type === 'savings').reduce((s, t) => s + t.amount, 0)
+      );
       return {
         month: formatMonthShort(key),
         Entrées: Math.round(entrees),
@@ -225,45 +219,27 @@ export function DashboardView({
   const recentTransactions = useMemo(() => {
     return [...transactions]
       .sort((a, b) => b.date.localeCompare(a.date))
-      .slice(0, 6);
+      .slice(0, 8);
   }, [transactions]);
-
-  const incomeDelta =
-    stats.prevIncome > 0
-      ? Math.round(((stats.income - stats.prevIncome) / stats.prevIncome) * 100)
-      : null;
-  const expenseDelta =
-    stats.prevExpense > 0
-      ? Math.round(((stats.expense - stats.prevExpense) / stats.prevExpense) * 100)
-      : null;
 
   const gridStroke = darkMode ? '#1e3236' : '#e2ece9';
   const tickColor = darkMode ? '#94a3b8' : '#64748b';
+  const showNewGoalInput =
+    quickType === 'savings' && (goals.length === 0 || quickGoalChoice === '__new__');
 
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white">
-            Tableau de bord
-          </h1>
-          <p className="text-sm text-slate-500 dark:text-slate-400">
-            Saisissez vos entrées et vos dépenses ci-dessous — tous vos calculs se font automatiquement.
-          </p>
-        </div>
-
-        <button
-          type="button"
-          onClick={() => onQuickAdd('savings')}
-          className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-semibold bg-gradient-to-r from-teal-600 to-sky-600 hover:from-teal-700 hover:to-sky-700 text-white shadow-sm shadow-teal-600/20 transition-all cursor-pointer"
-        >
-          <PiggyBank className="w-4 h-4" />
-          Mettre de côté
-        </button>
+      <div>
+        <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+          Tableau de bord
+        </h1>
+        <p className="text-sm text-slate-500 dark:text-slate-400">
+          Notez ce que vous recevez, dépensez ou épargnez : tout est calculé automatiquement.
+        </p>
       </div>
 
-      {/* Direct Inline Quick Entry Card ("J'ai reçu" / "J'ai dépensé" / "J'ai épargné") */}
+      {/* Direct Inline Quick Entry Card */}
       <div className="rounded-2xl bg-white dark:bg-[#0d191b] border border-teal-900/10 dark:border-teal-500/20 p-5 shadow-xs space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="inline-flex flex-wrap p-1 rounded-xl bg-slate-100 dark:bg-slate-800/80 gap-1">
@@ -314,6 +290,7 @@ export function DashboardView({
         </div>
 
         <form onSubmit={handleInlineSubmit} className="grid grid-cols-1 md:grid-cols-12 gap-3">
+          {/* Montant */}
           <div className="md:col-span-3 relative">
             <input
               type="number"
@@ -330,27 +307,38 @@ export function DashboardView({
             </span>
           </div>
 
+          {/* Catégorie ou Cagnotte */}
           <div className="md:col-span-3">
-            {quickType === 'savings' && goals.length > 0 ? (
-              <select
-                value={quickGoalId}
-                onChange={(e) => setQuickGoalId(e.target.value)}
-                aria-label="Objectif d’épargne"
-                className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/70 px-3.5 py-2.5 text-sm font-medium text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-teal-500/40 focus:border-teal-500 cursor-pointer"
-              >
-                {goals.map((g) => (
-                  <option key={g.id} value={g.id}>
-                    {g.name}
-                  </option>
-                ))}
-                <option value="">Épargne libre</option>
-              </select>
+            {quickType === 'savings' ? (
+              goals.length > 0 ? (
+                <select
+                  value={quickGoalChoice}
+                  onChange={(e) => setQuickGoalChoice(e.target.value)}
+                  aria-label="Choisir l’épargne"
+                  className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/70 px-3.5 py-2.5 text-sm font-medium text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-teal-500/40 cursor-pointer"
+                >
+                  {goals.map((g) => (
+                    <option key={g.id} value={g.id}>
+                      {g.name}
+                    </option>
+                  ))}
+                  <option value="__new__">+ Créer un nouveau nom...</option>
+                </select>
+              ) : (
+                <input
+                  type="text"
+                  placeholder="Nom de l’épargne (ex : Voyage)"
+                  value={newGoalName}
+                  onChange={(e) => setNewGoalName(e.target.value)}
+                  className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/70 px-3.5 py-2.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-teal-500/40"
+                />
+              )
             ) : (
               <select
                 value={quickCategory}
                 onChange={(e) => setQuickCategory(e.target.value)}
-                aria-label={quickType === 'income' ? 'Comment c’est entré' : 'Catégorie de dépense'}
-                className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/70 px-3.5 py-2.5 text-sm font-medium text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-teal-500/40 focus:border-teal-500 cursor-pointer"
+                aria-label="Catégorie"
+                className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/70 px-3.5 py-2.5 text-sm font-medium text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-teal-500/40 cursor-pointer"
               >
                 {quickCategories.map((cat) => (
                   <option key={cat.id} value={cat.id}>
@@ -361,19 +349,30 @@ export function DashboardView({
             )}
           </div>
 
-          <div className="md:col-span-4">
+          {/* Détail / Provenance (+ nouveau nom si choisi dans liste) */}
+          <div className="md:col-span-4 flex gap-2">
+            {goals.length > 0 && showNewGoalInput && (
+              <input
+                type="text"
+                required
+                placeholder="Nom de l’épargne..."
+                value={newGoalName}
+                onChange={(e) => setNewGoalName(e.target.value)}
+                className="w-1/2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/70 px-3 py-2.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-teal-500/40"
+              />
+            )}
             <input
               type="text"
               placeholder={
                 quickType === 'income'
-                  ? 'Comment c’est entré ? (ex : Mobile Money, Espèces, Client...)'
+                  ? 'Comment c’est entré ? (Mobile Money, Espèces...)'
                   : quickType === 'savings'
-                  ? 'D’où ça vient ? (ex : Salaire, Reste du mois, Extra...)'
-                  : 'Comment avez-vous dépensé ? (ex : Taxi, Marché, Facture...)'
+                  ? 'D’où ça vient ? (Salaire, Extra...)'
+                  : 'Détail (Taxi, Marché, Facture...)'
               }
               value={quickDetail}
               onChange={(e) => setQuickDetail(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/70 px-3.5 py-2.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-teal-500/40 focus:border-teal-500"
+              className="flex-1 min-w-0 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/70 px-3.5 py-2.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-teal-500/40"
             />
           </div>
 
@@ -395,13 +394,13 @@ export function DashboardView({
         </form>
       </div>
 
-      {/* 4 KPI Cards */}
+      {/* 4 Coherent KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-        {/* Entrées */}
-        <div className="rounded-2xl bg-white dark:bg-[#0d191b] border border-teal-900/10 dark:border-teal-500/15 p-5 shadow-xs hover:shadow-md transition-shadow">
+        {/* 1. Entrées */}
+        <div className="rounded-2xl bg-white dark:bg-[#0d191b] border border-teal-900/10 dark:border-teal-500/15 p-5 shadow-xs">
           <div className="flex items-center justify-between mb-3">
             <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-              Entrées
+              Entrées reçues
             </span>
             <span className="w-9 h-9 rounded-xl bg-emerald-50 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
               <ArrowDownLeft className="w-5 h-5" />
@@ -410,31 +409,11 @@ export function DashboardView({
           <div className="text-2xl font-extrabold tabular-nums text-slate-900 dark:text-white">
             {formatMoney(stats.income, currency)}
           </div>
-          <div className="mt-2 flex items-center gap-1.5 text-xs">
-            {incomeDelta !== null ? (
-              <span
-                className={`inline-flex items-center gap-0.5 font-semibold ${
-                  incomeDelta >= 0
-                    ? 'text-emerald-600 dark:text-emerald-400'
-                    : 'text-rose-600 dark:text-rose-400'
-                }`}
-              >
-                {incomeDelta >= 0 ? (
-                  <TrendingUp className="w-3.5 h-3.5" />
-                ) : (
-                  <TrendingDown className="w-3.5 h-3.5" />
-                )}
-                {incomeDelta >= 0 ? '+' : ''}
-                {incomeDelta}% vs mois préc.
-              </span>
-            ) : (
-              <span className="text-slate-400">Total des revenus</span>
-            )}
-          </div>
+          <p className="mt-2 text-xs text-slate-400">Total reçu sur la période</p>
         </div>
 
-        {/* Dépenses */}
-        <div className="rounded-2xl bg-white dark:bg-[#0d191b] border border-teal-900/10 dark:border-teal-500/15 p-5 shadow-xs hover:shadow-md transition-shadow">
+        {/* 2. Dépenses */}
+        <div className="rounded-2xl bg-white dark:bg-[#0d191b] border border-teal-900/10 dark:border-teal-500/15 p-5 shadow-xs">
           <div className="flex items-center justify-between mb-3">
             <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
               Dépenses
@@ -446,79 +425,215 @@ export function DashboardView({
           <div className="text-2xl font-extrabold tabular-nums text-slate-900 dark:text-white">
             {formatMoney(stats.expense, currency)}
           </div>
-          <div className="mt-2 flex items-center gap-1.5 text-xs">
-            {expenseDelta !== null ? (
-              <span
-                className={`inline-flex items-center gap-0.5 font-semibold ${
-                  expenseDelta <= 0
-                    ? 'text-emerald-600 dark:text-emerald-400'
-                    : 'text-rose-600 dark:text-rose-400'
-                }`}
-              >
-                {expenseDelta <= 0 ? (
-                  <TrendingDown className="w-3.5 h-3.5" />
-                ) : (
-                  <TrendingUp className="w-3.5 h-3.5" />
-                )}
-                {expenseDelta >= 0 ? '+' : ''}
-                {expenseDelta}% vs mois préc.
-              </span>
-            ) : (
-              <span className="text-slate-400">Total des sorties</span>
-            )}
-          </div>
+          <p className="mt-2 text-xs text-slate-400">Total dépensé sur la période</p>
         </div>
 
-        {/* Économisé sur la période */}
+        {/* 3. Mis en épargne */}
         <div className="rounded-2xl bg-gradient-to-br from-teal-600 via-emerald-600 to-sky-700 text-white p-5 shadow-md shadow-teal-600/20">
           <div className="flex items-center justify-between mb-3">
             <span className="text-xs font-semibold uppercase tracking-wider text-teal-50">
-              Économisé (Net)
+              Mis en épargne
             </span>
             <span className="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center">
               <PiggyBank className="w-5 h-5 text-white" />
             </span>
           </div>
           <div className="text-2xl font-extrabold tabular-nums">
-            {stats.netSaved >= 0 ? '+' : ''}
-            {formatMoney(stats.netSaved, currency)}
+            {formatMoney(stats.savedPeriod, currency)}
           </div>
           <div className="mt-2 flex items-center justify-between text-xs text-teal-50">
             <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-white/20 font-semibold">
-              {stats.savingsRate}% épargné
+              {stats.savingsRate}% des entrées
             </span>
-            <span className="opacity-90">Objectif : {savingsTargetRate}%</span>
+            <span className="opacity-90 tabular-nums">
+              Cumul : {formatMoney(stats.totalAllTimeSaved, currency)}
+            </span>
           </div>
         </div>
 
-        {/* Cagnottes & Épargne */}
-        <div className="rounded-2xl bg-white dark:bg-[#0d191b] border border-teal-900/10 dark:border-teal-500/15 p-5 shadow-xs hover:shadow-md transition-shadow">
+        {/* 4. Solde disponible */}
+        <div className="rounded-2xl bg-white dark:bg-[#0d191b] border border-teal-900/10 dark:border-teal-500/15 p-5 shadow-xs">
           <div className="flex items-center justify-between mb-3">
             <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-              Cagnottes & Épargne
+              Solde disponible
             </span>
             <span className="w-9 h-9 rounded-xl bg-amber-50 dark:bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center">
               <Wallet className="w-5 h-5" />
             </span>
           </div>
-          <div className="text-2xl font-extrabold tabular-nums text-slate-900 dark:text-white">
-            {formatMoney(
-              stats.totalGoalsSaved > 0 ? stats.totalGoalsSaved : Math.max(0, stats.totalAllTimeNet),
-              currency
+          <div
+            className={`text-2xl font-extrabold tabular-nums ${
+              stats.availableBalance < 0
+                ? 'text-rose-600 dark:text-rose-400'
+                : 'text-slate-900 dark:text-white'
+            }`}
+          >
+            {formatMoney(stats.availableBalance, currency)}
+          </div>
+          <div className="mt-2 flex items-center justify-between text-xs text-slate-400">
+            <span>Entrées − Dépenses − Épargne</span>
+            {selectedMonth !== 'all' && (
+              <span className="font-semibold text-slate-600 dark:text-slate-300 tabular-nums">
+                Global : {formatMoney(stats.totalAllTimeAvailable, currency)}
+              </span>
             )}
           </div>
-          <div className="mt-2 text-xs text-slate-500 dark:text-slate-400">
-            Reste disponible :{' '}
-            <span className="font-semibold text-teal-700 dark:text-teal-300 tabular-nums">
-              {formatMoney(stats.availableBalance, currency)}
-            </span>
+        </div>
+      </div>
+
+      {/* Recent Operations + Savings Goals (placed right below KPIs for fast editing/deleting!) */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        {/* Recent Operations with VISIBLE Edit & Delete buttons */}
+        <div className="lg:col-span-7 rounded-2xl bg-white dark:bg-[#0d191b] border border-teal-900/10 dark:border-teal-500/15 p-5 shadow-xs">
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="text-base font-bold text-slate-900 dark:text-white">
+              Dernières opérations
+            </h2>
+            <button
+              type="button"
+              onClick={() => onNavigate('transactions')}
+              className="inline-flex items-center gap-1 text-xs font-semibold text-teal-600 dark:text-teal-400 hover:underline cursor-pointer"
+            >
+              Tout voir <ArrowRight className="w-3.5 h-3.5" />
+            </button>
           </div>
+
+          {recentTransactions.length === 0 ? (
+            <div className="py-10 text-center text-sm text-slate-400">
+              Aucune opération enregistrée pour le moment.
+            </div>
+          ) : (
+            <div className="divide-y divide-slate-100 dark:divide-teal-900/30">
+              {recentTransactions.map((tx) => {
+                const cat = getCategoryMeta(tx.category);
+                const isNegativeSavings = tx.type === 'savings' && tx.amount < 0;
+                return (
+                  <div
+                    key={tx.id}
+                    className="py-3 flex items-center justify-between gap-3"
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <span
+                        className="w-9 h-9 rounded-xl flex items-center justify-center text-white shrink-0"
+                        style={{ backgroundColor: cat.color }}
+                      >
+                        <CategoryIcon name={cat.icon} className="w-4 h-4" />
+                      </span>
+                      <div className="min-w-0">
+                        <p className="text-sm font-semibold text-slate-900 dark:text-white truncate">
+                          {tx.title}
+                        </p>
+                        <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
+                          {cat.label} • {formatDateFR(tx.date)}
+                          {tx.note ? ` • ${tx.note}` : ''}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2 shrink-0">
+                      <span
+                        className={`text-sm font-bold tabular-nums ${
+                          tx.type === 'income'
+                            ? 'text-emerald-600 dark:text-emerald-400'
+                            : tx.type === 'savings'
+                            ? 'text-teal-600 dark:text-teal-400'
+                            : 'text-rose-600 dark:text-rose-400'
+                        }`}
+                      >
+                        {tx.type === 'income'
+                          ? '+'
+                          : tx.type === 'expense' || isNegativeSavings
+                          ? '−'
+                          : '↗ '}
+                        {formatMoney(Math.abs(tx.amount), currency)}
+                      </span>
+
+                      <button
+                        type="button"
+                        onClick={() => onEditTransaction(tx)}
+                        className="p-1.5 rounded-lg text-slate-400 hover:text-teal-700 hover:bg-teal-50 dark:hover:text-teal-300 dark:hover:bg-teal-500/15 transition-colors cursor-pointer"
+                        title="Modifier"
+                        aria-label="Modifier"
+                      >
+                        <Edit3 className="w-4 h-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onDeleteTransaction(tx.id)}
+                        className="p-1.5 rounded-lg text-rose-500 hover:text-rose-700 bg-rose-50/70 hover:bg-rose-100 dark:bg-rose-500/10 dark:hover:bg-rose-500/20 transition-colors cursor-pointer"
+                        title="Effacer cette opération"
+                        aria-label="Effacer cette opération"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+
+        {/* Savings Goals Preview */}
+        <div className="lg:col-span-5 rounded-2xl bg-white dark:bg-[#0d191b] border border-teal-900/10 dark:border-teal-500/15 p-5 shadow-xs">
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="text-base font-bold text-slate-900 dark:text-white">
+              Mes épargnes
+            </h2>
+            <button
+              type="button"
+              onClick={() => onNavigate('savings')}
+              className="inline-flex items-center gap-1 text-xs font-semibold text-teal-600 dark:text-teal-400 hover:underline cursor-pointer"
+            >
+              Gérer & partager <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
+
+          {goals.length === 0 ? (
+            <div className="py-10 text-center text-sm text-slate-400">
+              Aucune épargne créée. Utilisez l’onglet « J’ai épargné » ci-dessus ou la page Épargne.
+            </div>
+          ) : (
+            <div className="space-y-4">
+              {goals.slice(0, 5).map((goal) => {
+                const hasTarget = goal.targetAmount > 0;
+                const pct = hasTarget
+                  ? Math.min(100, Math.round((goal.currentAmount / goal.targetAmount) * 100))
+                  : 100;
+                return (
+                  <div key={goal.id} className="space-y-1.5">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="font-semibold text-slate-800 dark:text-slate-200 truncate">
+                        {goal.name}
+                      </span>
+                      <span className="font-bold text-slate-900 dark:text-white tabular-nums">
+                        {formatMoney(goal.currentAmount, currency)}
+                      </span>
+                    </div>
+                    {hasTarget && (
+                      <div className="h-2 w-full rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                        <div
+                          className="h-full rounded-full transition-all duration-500"
+                          style={{ width: `${pct}%`, backgroundColor: goal.color }}
+                        />
+                      </div>
+                    )}
+                    <div className="flex items-center justify-between text-[11px] text-slate-400 tabular-nums">
+                      <span>{hasTarget ? `${pct}% atteint` : 'Épargne libre'}</span>
+                      {hasTarget && (
+                        <span>Cible : {formatMoney(goal.targetAmount, currency)}</span>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
       </div>
 
       {/* Charts Row */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        {/* 6-Month Bar Chart */}
         <div className="lg:col-span-7 rounded-2xl bg-white dark:bg-[#0d191b] border border-teal-900/10 dark:border-teal-500/15 p-5 shadow-xs">
           <div className="flex flex-wrap items-center justify-between gap-2 mb-5">
             <div>
@@ -526,7 +641,7 @@ export function DashboardView({
                 Évolution sur 6 mois
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Comparaison mensuelle des entrées, dépenses et économies
+                Entrées, dépenses et épargne réelle par mois
               </p>
             </div>
             <div className="flex items-center gap-3 text-xs font-medium text-slate-500 dark:text-slate-400">
@@ -542,7 +657,7 @@ export function DashboardView({
             </div>
           </div>
 
-          <div className="h-64 w-full">
+          <div className="h-60 w-full">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={monthlyChartData} barGap={4}>
                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={gridStroke} />
@@ -566,7 +681,6 @@ export function DashboardView({
                     borderColor: darkMode ? '#1e3236' : '#e2ece9',
                     borderRadius: '12px',
                     fontSize: '12px',
-                    boxShadow: '0 10px 25px -5px rgba(0,0,0,0.12)',
                   }}
                   formatter={(value) => formatMoney(Number(value), currency)}
                 />
@@ -578,14 +692,13 @@ export function DashboardView({
           </div>
         </div>
 
-        {/* Expense Breakdown Donut */}
         <div className="lg:col-span-5 rounded-2xl bg-white dark:bg-[#0d191b] border border-teal-900/10 dark:border-teal-500/15 p-5 shadow-xs flex flex-col">
           <div className="mb-4">
             <h2 className="text-base font-bold text-slate-900 dark:text-white">
               Répartition des dépenses
             </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              Où part votre budget sur la période sélectionnée
+              Par catégorie sur la période sélectionnée
             </p>
           </div>
 
@@ -595,7 +708,7 @@ export function DashboardView({
             </div>
           ) : (
             <div className="flex-1 grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
-              <div className="h-48 w-full">
+              <div className="h-44 w-full">
                 <ResponsiveContainer width="100%" height="100%">
                   <PieChart>
                     <Pie
@@ -604,8 +717,8 @@ export function DashboardView({
                       nameKey="name"
                       cx="50%"
                       cy="50%"
-                      innerRadius={52}
-                      outerRadius={78}
+                      innerRadius={48}
+                      outerRadius={72}
                       paddingAngle={3}
                       stroke="none"
                     >
@@ -626,7 +739,7 @@ export function DashboardView({
                 </ResponsiveContainer>
               </div>
 
-              <div className="space-y-2.5 max-h-52 overflow-y-auto pr-1">
+              <div className="space-y-2.5 max-h-48 overflow-y-auto pr-1">
                 {expenseByCategory.slice(0, 6).map((item) => (
                   <div key={item.id} className="flex items-center justify-between gap-2 text-xs">
                     <div className="flex items-center gap-2 min-w-0">
@@ -649,131 +762,6 @@ export function DashboardView({
                   </div>
                 ))}
               </div>
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* Bottom Row: Recent Operations & Savings Goals */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        <div className="lg:col-span-7 rounded-2xl bg-white dark:bg-[#0d191b] border border-teal-900/10 dark:border-teal-500/15 p-5 shadow-xs">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="text-base font-bold text-slate-900 dark:text-white">
-              Dernières opérations
-            </h2>
-            <button
-              type="button"
-              onClick={() => onNavigate('transactions')}
-              className="inline-flex items-center gap-1 text-xs font-semibold text-teal-600 dark:text-teal-400 hover:underline cursor-pointer"
-            >
-              Tout voir <ArrowRight className="w-3.5 h-3.5" />
-            </button>
-          </div>
-
-          {recentTransactions.length === 0 ? (
-            <div className="py-10 text-center text-sm text-slate-400">
-              Aucune opération enregistrée pour cette période.
-            </div>
-          ) : (
-            <div className="divide-y divide-slate-100 dark:divide-teal-900/30">
-              {recentTransactions.map((tx) => {
-                const cat = getCategoryMeta(tx.category);
-                return (
-                  <button
-                    key={tx.id}
-                    type="button"
-                    onClick={() => onEditTransaction(tx)}
-                    className="w-full py-3 flex items-center justify-between gap-3 text-left hover:bg-teal-50/40 dark:hover:bg-teal-950/40 -mx-2 px-2 rounded-xl transition-colors cursor-pointer"
-                  >
-                    <div className="flex items-center gap-3 min-w-0">
-                      <span
-                        className="w-9 h-9 rounded-xl flex items-center justify-center text-white shrink-0"
-                        style={{ backgroundColor: cat.color }}
-                      >
-                        <CategoryIcon name={cat.icon} className="w-4 h-4" />
-                      </span>
-                      <div className="min-w-0">
-                        <p className="text-sm font-semibold text-slate-900 dark:text-white truncate">
-                          {tx.title}
-                        </p>
-                        <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
-                          {cat.label} • {formatDateFR(tx.date)}
-                        </p>
-                      </div>
-                    </div>
-                    <span
-                      className={`text-sm font-bold tabular-nums shrink-0 ${
-                        tx.type === 'income'
-                          ? 'text-emerald-600 dark:text-emerald-400'
-                          : tx.type === 'savings'
-                          ? 'text-teal-600 dark:text-teal-400'
-                          : 'text-rose-600 dark:text-rose-400'
-                      }`}
-                    >
-                      {tx.type === 'income' ? '+' : tx.type === 'expense' ? '−' : '↗ '}
-                      {formatMoney(tx.amount, currency)}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          )}
-        </div>
-
-        <div className="lg:col-span-5 rounded-2xl bg-white dark:bg-[#0d191b] border border-teal-900/10 dark:border-teal-500/15 p-5 shadow-xs">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="text-base font-bold text-slate-900 dark:text-white">
-              Mes objectifs d’épargne
-            </h2>
-            <button
-              type="button"
-              onClick={() => onNavigate('savings')}
-              className="inline-flex items-center gap-1 text-xs font-semibold text-teal-600 dark:text-teal-400 hover:underline cursor-pointer"
-            >
-              Gérer <ArrowRight className="w-3.5 h-3.5" />
-            </button>
-          </div>
-
-          {goals.length === 0 ? (
-            <div className="py-10 text-center text-sm text-slate-400">
-              Créez votre premier objectif pour suivre vos économies.
-            </div>
-          ) : (
-            <div className="space-y-4">
-              {goals.slice(0, 4).map((goal) => {
-                const hasTarget = goal.targetAmount > 0;
-                const pct = hasTarget
-                  ? Math.min(100, Math.round((goal.currentAmount / goal.targetAmount) * 100))
-                  : 100;
-                return (
-                  <div key={goal.id} className="space-y-1.5">
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="font-semibold text-slate-800 dark:text-slate-200 truncate">
-                        {goal.name}
-                      </span>
-                      <span className="font-bold text-slate-900 dark:text-white tabular-nums">
-                        {hasTarget ? `${pct}%` : 'Libre'}
-                      </span>
-                    </div>
-                    {hasTarget && (
-                      <div className="h-2.5 w-full rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
-                        <div
-                          className="h-full rounded-full transition-all duration-500"
-                          style={{ width: `${pct}%`, backgroundColor: goal.color }}
-                        />
-                      </div>
-                    )}
-                    <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
-                      <span>{formatMoney(goal.currentAmount, currency)} épargnés</span>
-                      <span>
-                        {hasTarget
-                          ? `Objectif : ${formatMoney(goal.targetAmount, currency)}`
-                          : 'Sans cible fixe'}
-                      </span>
-                    </div>
-                  </div>
-                );
-              })}
             </div>
           )}
         </div>

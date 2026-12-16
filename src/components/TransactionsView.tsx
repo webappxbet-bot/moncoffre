@@ -316,15 +316,19 @@ export function TransactionsView({
                           : 'text-rose-600 dark:text-rose-400'
                       }`}
                     >
-                      {tx.type === 'income' ? '+' : tx.type === 'expense' ? '−' : '↗ '}
-                      {formatMoney(tx.amount, currency)}
+                      {tx.type === 'income'
+                        ? '+'
+                        : tx.type === 'expense' || tx.amount < 0
+                        ? '−'
+                        : '↗ '}
+                      {formatMoney(Math.abs(tx.amount), currency)}
                     </span>
 
-                    <div className="flex items-center gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
+                    <div className="flex items-center gap-1.5">
                       <button
                         type="button"
                         onClick={() => onEdit(tx)}
-                        className="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-500/15 transition-colors cursor-pointer"
+                        className="p-1.5 rounded-lg text-slate-500 hover:text-teal-700 hover:bg-teal-50 dark:text-slate-300 dark:hover:bg-teal-500/15 transition-colors cursor-pointer"
                         title="Modifier"
                       >
                         <Edit3 className="w-4 h-4" />
@@ -332,8 +336,8 @@ export function TransactionsView({
                       <button
                         type="button"
                         onClick={() => onDelete(tx.id)}
-                        className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-500/15 transition-colors cursor-pointer"
-                        title="Supprimer"
+                        className="p-1.5 rounded-lg text-rose-500 hover:text-rose-700 bg-rose-50/70 hover:bg-rose-100 dark:bg-rose-500/10 dark:hover:bg-rose-500/20 transition-colors cursor-pointer"
+                        title="Effacer"
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>
