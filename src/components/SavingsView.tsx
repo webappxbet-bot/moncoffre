@@ -29,7 +29,7 @@ interface SavingsViewProps {
   onDeleteTransaction: (id: string) => void;
 }
 
-const GOAL_COLORS = ['#4f46e5', '#0ea5e9', '#10b981', '#f59e0b', '#8b5cf6', '#f43f5e'];
+const GOAL_COLORS = ['#000000', '#5c4e4e', '#988686', '#3b3232', '#786767', '#b0a2a2'];
 const GOAL_ICONS = ['PiggyBank', 'ShieldCheck', 'Plane', 'Laptop', 'Home', 'Car', 'Target'];
 
 export function SavingsView({
@@ -158,7 +158,7 @@ export function SavingsView({
         <button
           type="button"
           onClick={() => setShowNewGoal((v) => !v)}
-          className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-semibold bg-dark-gold bg-dark-gold-hover text-white shadow-sm transition-colors cursor-pointer"
+          className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-extrabold bg-dark-gold bg-dark-gold-hover text-white shadow-sm transition-colors cursor-pointer"
         >
           <Plus className="w-4 h-4" />
           Nouvelle épargne
@@ -166,41 +166,41 @@ export function SavingsView({
       </div>
 
       {/* Coherent Savings Summary */}
-      <div className="rounded-2xl bg-savings-gradient text-white p-6 shadow-lg shadow-emerald-600/20">
+      <div className="rounded-2xl bg-savings-gradient text-white p-6 shadow-lg shadow-black/25">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-center">
           <div>
-            <div className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-teal-50 mb-1.5">
+            <div className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#d1d0d0] mb-1.5">
               <PiggyBank className="w-4 h-4" />
               Total épargné (cumulé)
             </div>
             <div className="text-3xl font-extrabold tabular-nums">
               {formatMoney(summary.totalGoalsSaved, currency)}
             </div>
-            <p className="text-xs text-teal-50/85 mt-1">
+            <p className="text-xs text-[#d1d0d0]/90 mt-1 font-medium">
               Somme exacte de toutes vos épargnes actives
             </p>
           </div>
 
           <div className="md:border-l md:border-white/15 md:pl-6">
-            <div className="text-xs font-semibold uppercase tracking-wider text-teal-50 mb-1">
+            <div className="text-xs font-extrabold uppercase tracking-wider text-[#d1d0d0] mb-1">
               Mis de côté sur la période
             </div>
             <div className="text-2xl font-extrabold tabular-nums">
               {formatMoney(summary.periodSaved, currency)}
             </div>
-            <p className="text-xs text-teal-50/85 mt-1">
+            <p className="text-xs text-[#d1d0d0]/90 mt-1 font-medium">
               Versements enregistrés sur la période choisie
             </p>
           </div>
 
           <div className="md:border-l md:border-white/15 md:pl-6">
-            <div className="text-xs font-semibold uppercase tracking-wider text-teal-50 mb-1">
+            <div className="text-xs font-extrabold uppercase tracking-wider text-[#d1d0d0] mb-1">
               Solde disponible restant
             </div>
             <div className="text-2xl font-extrabold tabular-nums">
               {formatMoney(summary.availableBalance, currency)}
             </div>
-            <p className="text-xs text-teal-50/85 mt-1">
+            <p className="text-xs text-[#d1d0d0]/90 mt-1 font-medium">
               Entrées − Dépenses − Épargne
             </p>
           </div>
@@ -322,7 +322,7 @@ export function SavingsView({
               </button>
               <button
                 type="submit"
-                className="px-4 py-2 rounded-xl text-xs font-semibold bg-dark-gold bg-dark-gold-hover text-white cursor-pointer"
+                className="px-4 py-2 rounded-xl text-xs font-extrabold bg-dark-gold bg-dark-gold-hover text-white cursor-pointer"
               >
                 Créer l’épargne
               </button>
@@ -537,7 +537,7 @@ export function SavingsView({
                     <button
                       type="button"
                       onClick={() => handleQuickContribute(goal.id, 1)}
-                      className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-dark-gold bg-dark-gold-hover text-white transition-colors cursor-pointer"
+                      className="px-3 py-1.5 rounded-xl text-xs font-extrabold bg-dark-gold bg-dark-gold-hover text-white transition-colors cursor-pointer"
                     >
                       + Épargner
                     </button>

@@ -364,7 +364,7 @@ export function AssistantView({
               type="button"
               disabled={numericSimIncome <= 0}
               onClick={handleApplyBudgets}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-dark-gold bg-dark-gold-hover disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-semibold shadow-sm transition-colors cursor-pointer"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-dark-gold bg-dark-gold-hover disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-extrabold shadow-sm transition-colors cursor-pointer"
             >
               <Sparkles className="w-4 h-4" />
               Appliquer ces plafonds mensuels à mes Budgets

@@ -8,16 +8,16 @@
     scroll-behavior: smooth;
   }
 
-  /* Crisp Light Fintech Canvas */
+  /* Palette 1 Light Mode (#D1D0D0 base, #5C4E4E & #000000 accents) */
   body {
-    background-color: #f4f6fb;
-    color: #0f172a;
+    background-color: #d1d0d0;
+    color: #000000;
   }
 
-  /* Deep Midnight Navy Dark Mode */
+  /* Palette 1 Dark Mode (#000000 base, #5C4E4E & #988686 surfaces) */
   .dark body {
-    background-color: #090e1a;
-    color: #f1f5f9;
+    background-color: #000000;
+    color: #f3f2f2;
   }
 }
 
@@ -25,52 +25,54 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Signature Brand Gradients */
+/* Signature Palette 1 Primary (#000000 -> #5C4E4E) */
 .bg-dark-gold {
-  background: linear-gradient(135deg, #4f46e5 0%, #6366f1 50%, #0ea5e9 100%);
+  background: linear-gradient(135deg, #000000 0%, #5c4e4e 100%);
+  color: #ffffff;
 }
 
 .bg-dark-gold-hover:hover {
-  background: linear-gradient(135deg, #4338ca 0%, #4f46e5 50%, #0284c7 100%);
+  background: linear-gradient(135deg, #1a1616 0%, #6e5e5e 100%);
 }
 
 .bg-savings-gradient {
-  background: linear-gradient(135deg, #059669 0%, #0d9488 55%, #0284c7 100%);
+  background: linear-gradient(135deg, #000000 0%, #5c4e4e 65%, #988686 125%);
+  color: #ffffff;
 }
 
-/* Clean Elevated Surfaces */
+/* Palette 1 Surfaces */
 .surface-canvas {
-  background-color: #f4f6fb;
+  background-color: #d1d0d0;
 }
 .dark .surface-canvas {
-  background-color: #090e1a;
+  background-color: #000000;
 }
 
 .surface-panel {
-  background-color: #ffffff;
-  border-color: #e2e8f0;
+  background-color: #e6e5e5;
+  border-color: #988686;
 }
 .dark .surface-panel {
-  background-color: #111827;
-  border-color: #1f2937;
+  background-color: #161313;
+  border-color: #5c4e4e;
 }
 
 .surface-sidebar {
-  background-color: #ffffff;
-  border-color: #e2e8f0;
+  background-color: #dcdada;
+  border-color: #988686;
 }
 .dark .surface-sidebar {
-  background-color: #0d1322;
-  border-color: #1e293b;
+  background-color: #0e0c0c;
+  border-color: #5c4e4e;
 }
 
 .surface-input {
-  background-color: #f8fafc;
-  border-color: #cbd5e1;
+  background-color: #f2f1f1;
+  border-color: #988686;
 }
 .dark .surface-input {
-  background-color: #0f172a;
-  border-color: #334155;
+  background-color: #241f1f;
+  border-color: #5c4e4e;
 }
 
 ::-webkit-scrollbar {
@@ -83,10 +85,10 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(99, 102, 241, 0.35);
+  background: rgba(92, 78, 78, 0.5);
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(99, 102, 241, 0.6);
+  background: rgba(152, 134, 134, 0.8);
 }

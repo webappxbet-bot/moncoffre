@@ -154,7 +154,7 @@ export function AuthModal({
         {/* Top Banner */}
         <div className="bg-dark-gold px-6 py-5 text-white flex items-center justify-between">
           <div>
-            <span className="text-[11px] font-bold uppercase tracking-wider text-amber-100/85">
+            <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#d1d0d0]">
               Espace Personnel MonCoffre
             </span>
             <h2 className="text-lg font-extrabold">
@@ -221,7 +221,7 @@ export function AuthModal({
                     onImportGuestData();
                     setImportedNotice(true);
                   }}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-dark-gold text-white text-xs font-bold cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-dark-gold text-white text-xs font-extrabold cursor-pointer"
                 >
                   <DownloadCloud className="w-3.5 h-3.5" />
                   Importer dans mon compte
@@ -269,7 +269,7 @@ export function AuthModal({
                   className={`flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                     tab === 'signup'
                       ? 'bg-dark-gold text-white shadow-xs'
-                      : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white'
+                      : 'text-[#5c4e4e] dark:text-[#988686] hover:text-black dark:hover:text-white'
                   }`}
                 >
                   <UserPlus className="w-3.5 h-3.5" />
@@ -281,7 +281,7 @@ export function AuthModal({
                   className={`flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                     tab === 'login'
                       ? 'bg-dark-gold text-white shadow-xs'
-                      : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white'
+                      : 'text-[#5c4e4e] dark:text-[#988686] hover:text-black dark:hover:text-white'
                   }`}
                 >
                   <Lock className="w-3.5 h-3.5" />
@@ -396,7 +396,7 @@ export function AuthModal({
               <button
                 type="submit"
                 disabled={submitting}
-                className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-dark-gold bg-dark-gold-hover text-white text-sm font-bold shadow-md shadow-[#9a6f1e]/25 disabled:opacity-50 transition-all cursor-pointer"
+                className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-dark-gold bg-dark-gold-hover text-white text-sm font-extrabold shadow-md shadow-black/25 disabled:opacity-50 transition-all cursor-pointer"
               >
                 {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
                 {tab === 'signup'

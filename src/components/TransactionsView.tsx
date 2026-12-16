@@ -150,7 +150,7 @@ export function TransactionsView({
           <button
             type="button"
             onClick={() => onAdd('expense')}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-dark-gold bg-dark-gold-hover text-white shadow-sm transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-extrabold bg-dark-gold bg-dark-gold-hover text-white shadow-sm transition-colors cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             Nouvelle opération

@@ -150,7 +150,7 @@ export function SharedGoalView({ goalId }: SharedGoalViewProps) {
           <div
             className="p-6 text-white"
             style={{
-              background: `linear-gradient(135deg, ${data.color || '#4f46e5'}, #0284c7)`,
+              background: `linear-gradient(135deg, ${data.color || '#000000'}, #5c4e4e)`,
             }}
           >
             <div className="flex items-center justify-between gap-3">
