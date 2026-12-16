@@ -151,7 +151,8 @@ export function SurveyRunner({ survey }: SurveyRunnerProps) {
         survey.id,
         cleanObjective,
         cleanName,
-        numericAmount
+        numericAmount,
+        survey.goalId
       );
 
       const finalGoalName = cleanName
@@ -159,6 +160,7 @@ export function SurveyRunner({ survey }: SurveyRunnerProps) {
         : cleanObjective;
       const goal: SavingsGoal = localGoal ?? {
         id: slugifyGoalName(finalGoalName),
+        parentGoalId: survey.goalId,
         name: finalGoalName,
         targetAmount: numericAmount,
         currentAmount: 0,
@@ -414,7 +416,7 @@ export function SurveyRunner({ survey }: SurveyRunnerProps) {
         <input
           type="text"
           required
-          placeholder="Ex : Cerena, Projet maison, Fonds d’urgence..."
+          placeholder="Ex : Projet maison, Fonds d’urgence..."
           value={goalTitle}
           onChange={(e) => setGoalTitle(e.target.value)}
           className="w-full rounded-xl surface-input border px-3.5 py-2.5 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500/40"

@@ -33,6 +33,7 @@ export interface Transaction {
 
 export interface SavingsGoal {
   id: string;
+  parentGoalId?: string;
   name: string;
   targetAmount: number;
   currentAmount: number;

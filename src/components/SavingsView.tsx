@@ -446,7 +446,13 @@ export function SavingsView({
                 : 'grid grid-cols-1 md:grid-cols-2 gap-5'
             }
           >
-            {sortedGoals.map(({ goal, latestDate }) => {
+            {sortedGoals
+              .filter(
+                ({ goal }) =>
+                  !goal.parentGoalId || !goals.some((g) => g.id === goal.parentGoalId)
+              )
+              .map(({ goal, latestDate }) => {
+                const subGoals = goals.filter((g) => g.parentGoalId === goal.id);
             const hasTarget = goal.targetAmount > 0;
             const pct = hasTarget
               ? Math.min(100, Math.round((goal.currentAmount / goal.targetAmount) * 100))
@@ -643,6 +649,70 @@ export function SavingsView({
                     </div>
                   </div>
 
+                  {/* Sub-savings created from surveys on this goal */}
+                  {subGoals.length > 0 && (
+                    <div className="rounded-xl bg-zinc-50 dark:bg-zinc-900/60 border border-zinc-200 dark:border-zinc-800 p-3 space-y-2">
+                      <div className="text-[11px] font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+                        Sous-épargnes ({subGoals.length})
+                      </div>
+                      <div className="space-y-2">
+                        {subGoals.map((sub) => {
+                          const subPct =
+                            sub.targetAmount > 0
+                              ? Math.min(
+                                  100,
+                                  Math.round((sub.currentAmount / sub.targetAmount) * 100)
+                                )
+                              : 100;
+                          return (
+                            <div
+                              key={sub.id}
+                              className="rounded-lg surface-panel border p-2.5 space-y-1.5"
+                            >
+                              <div className="flex items-center justify-between gap-2 text-xs">
+                                <span className="font-bold text-zinc-900 dark:text-white truncate">
+                                  {sub.name}
+                                </span>
+                                <div className="flex items-center gap-1.5 shrink-0">
+                                  <span className="font-extrabold text-emerald-600 dark:text-emerald-400 tabular-nums">
+                                    {formatMoney(sub.currentAmount, currency)}
+                                    {sub.targetAmount > 0
+                                      ? ` / ${formatMoney(sub.targetAmount, currency)}`
+                                      : ''}
+                                  </span>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleShareGoal(sub)}
+                                    className="p-1 rounded text-zinc-500 hover:text-black dark:hover:text-white cursor-pointer"
+                                    title="Partager cette sous-épargne"
+                                  >
+                                    <Share2 className="w-3 h-3" />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => onDeleteGoal(sub.id)}
+                                    className="p-1 rounded text-red-500 hover:bg-red-50 dark:hover:bg-red-500/15 cursor-pointer"
+                                    title="Supprimer cette sous-épargne"
+                                  >
+                                    <Trash2 className="w-3 h-3" />
+                                  </button>
+                                </div>
+                              </div>
+                              {sub.targetAmount > 0 && (
+                                <div className="h-1.5 w-full rounded-full bg-zinc-200 dark:bg-zinc-800 overflow-hidden">
+                                  <div
+                                    className="h-full rounded-full bg-emerald-600 transition-all duration-500"
+                                    style={{ width: `${subPct}%` }}
+                                  />
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+
                   {/* Linked Surveys on this goal card */}
                   {surveys.some((s) => s.goalId === goal.id && (showHiddenSurveys || !s.hidden)) && (
                     <div className="rounded-xl bg-emerald-500/5 border border-emerald-500/20 p-3 space-y-2">
@@ -786,7 +856,7 @@ export function SavingsView({
               Sondages d’épargne (Oui / Non + Combien ?)
             </h2>
             <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
-              Associez un sondage à une épargne (ex : Cerena), posez 1 à 3+ questions Oui/Non et la question finale « Combien ? ». Si Oui : elle entre son montant ; si Non : dommage !
+              Associez un sondage à une épargne, posez 1 à 3+ questions Oui/Non et la question finale « Combien ? ». Si Oui : elle entre son montant ; si Non : dommage !
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2 shrink-0 self-start sm:self-auto">
@@ -846,7 +916,7 @@ export function SavingsView({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="block text-xs font-semibold text-zinc-600 dark:text-zinc-300 mb-1">
-                  Épargne concernée (ex : Cerena)
+                  Épargne concernée
                 </label>
                 <select
                   value={surveyGoalId}
@@ -875,7 +945,7 @@ export function SavingsView({
                 <input
                   type="text"
                   required
-                  placeholder="Ex : Cerena — Cotisation"
+                  placeholder="Ex : Cotisation projet"
                   value={surveyTitle}
                   onChange={(e) => setSurveyTitle(e.target.value)}
                   className="w-full rounded-xl surface-panel border px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/40"

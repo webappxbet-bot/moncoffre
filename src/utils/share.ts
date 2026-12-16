@@ -356,7 +356,8 @@ export function createGoalFromSurveyInLocalStorage(
   surveyId: string,
   objectiveName: string,
   contributorName: string,
-  targetAmount: number
+  targetAmount: number,
+  parentGoalId?: string
 ): SavingsGoal | null {
   try {
     const cleanContributor = contributorName.trim();
@@ -371,7 +372,10 @@ export function createGoalFromSurveyInLocalStorage(
       const raw = localStorage.getItem(k);
       if (!raw) continue;
       const state = JSON.parse(raw) as Partial<FinanceState>;
-      if (state.surveys?.some((s) => s.id === surveyId)) {
+      if (
+        state.surveys?.some((s) => s.id === surveyId) ||
+        (parentGoalId && state.goals?.some((g) => g.id === parentGoalId))
+      ) {
         targetKey = k;
         break;
       }
@@ -398,6 +402,7 @@ export function createGoalFromSurveyInLocalStorage(
     );
     const resultGoal: SavingsGoal = {
       id: goalId,
+      parentGoalId: parentGoalId || undefined,
       name: goalName,
       targetAmount,
       currentAmount: 0,

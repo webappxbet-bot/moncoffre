@@ -926,6 +926,7 @@ export function useFinanceStore(userId?: string | null) {
           existingGoalIds.add(resp.goalId);
           newGoals.push({
             id: resp.goalId,
+            parentGoalId: survey.goalId,
             name: goalName,
             targetAmount: resp.amount,
             currentAmount: 0,
