@@ -1,31 +1,40 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
+  Calendar,
+  Check,
   CheckCircle2,
   ClipboardList,
-  ExternalLink,
+  Copy,
+  Eye,
   EyeOff,
   Lock,
   PiggyBank,
   RefreshCw,
   RotateCcw,
+  Send,
   XCircle,
 } from 'lucide-react';
 import { CURRENCIES } from '../data/defaults';
 import {
+  fetchSharedGoalFromSupabase,
   fetchSharedSurveyFromSupabase,
   isSupabaseConfigured,
   submitSurveyResponseToSupabase,
+  supabase,
   syncGoalToSupabase,
 } from '../lib/supabase';
 import type { SavingsGoal, SavingsSurvey } from '../types/finance';
-import { formatMoney } from '../utils/format';
+import { formatDateFR, formatMoney } from '../utils/format';
 import {
   buildSharedGoalUrl,
   createGoalFromSurveyInLocalStorage,
   getOrCreateWorkspaceCode,
+  readLiveGoalFromLocalStorage,
   readSurveyFromLocalStorage,
   slugifyGoalName,
+  type SharedGoalPayload,
 } from '../utils/share';
+import { ConfirmModal } from './ConfirmModal';
 
 interface SharedSurveyViewProps {
   surveyId: string;
@@ -64,10 +73,16 @@ export function SharedSurveyView({
   const [loading, setLoading] = useState<boolean>(isSupabaseConfigured && !survey);
   const [answers, setAnswers] = useState<Record<number, 'yes' | 'no'>>({});
   const [amount, setAmount] = useState('');
+  const [goalTitle, setGoalTitle] = useState('');
   const [contributorName, setContributorName] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+
   const [createdGoal, setCreatedGoal] = useState<SavingsGoal | null>(null);
+  const [liveGoalData, setLiveGoalData] = useState<SharedGoalPayload | null>(null);
+  const [showInlineTracker, setShowInlineTracker] = useState(false);
+  const [sentFeedback, setSentFeedback] = useState(false);
+  const [confirmChoice, setConfirmChoice] = useState<'show' | 'send' | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -91,6 +106,53 @@ export function SharedSurveyView({
       active = false;
     };
   }, [surveyId]);
+
+  const refreshLiveGoal = useCallback(async (goalId: string) => {
+    if (isSupabaseConfigured) {
+      const remote = await fetchSharedGoalFromSupabase(goalId);
+      if (remote) {
+        setLiveGoalData({
+          id: remote.id,
+          name: remote.name,
+          currentAmount: Number(remote.current_amount),
+          targetAmount: Number(remote.target_amount),
+          deadline: remote.deadline ?? undefined,
+          color: remote.color,
+          icon: remote.icon,
+          currency: remote.currency,
+          deposits: Array.isArray(remote.deposits) ? remote.deposits : [],
+          updatedAt: remote.updated_at.slice(0, 10),
+        });
+        return;
+      }
+    }
+    const local = readLiveGoalFromLocalStorage(goalId);
+    if (local) setLiveGoalData(local);
+  }, []);
+
+  useEffect(() => {
+    if (!showInlineTracker || !createdGoal) return;
+    void refreshLiveGoal(createdGoal.id);
+    if (!supabase) return;
+    const channel = supabase
+      .channel(`survey-goal-${createdGoal.id}`)
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'shared_goals',
+          filter: `id=eq.${createdGoal.id}`,
+        },
+        () => {
+          void refreshLiveGoal(createdGoal.id);
+        }
+      )
+      .subscribe();
+    return () => {
+      if (supabase) void supabase.removeChannel(channel);
+    };
+  }, [showInlineTracker, createdGoal, refreshLiveGoal]);
 
   if (loading) {
     return (
@@ -144,36 +206,50 @@ export function SharedSurveyView({
       return;
     }
 
+    const cleanObjective = goalTitle.trim();
+    if (!cleanObjective) {
+      setError('Veuillez entrer le nom de l’objectif de l’épargne.');
+      return;
+    }
+
     setSubmitting(true);
     try {
       const cleanName = contributorName.trim();
-      const baseTitle = survey.goalName || survey.title;
+      const today = new Date().toISOString().slice(0, 10);
       const localGoal = createGoalFromSurveyInLocalStorage(
         survey.id,
-        baseTitle,
+        cleanObjective,
         cleanName,
-        numericAmount,
-        survey.goalId
+        numericAmount
       );
 
-      const goalName = cleanName ? `${baseTitle} — ${cleanName}` : baseTitle;
+      const finalGoalName = cleanName
+        ? `${cleanObjective} — ${cleanName}`
+        : cleanObjective;
       const goal: SavingsGoal = localGoal ?? {
-        id: survey.goalId || slugifyGoalName(goalName),
-        name: goalName,
+        id: slugifyGoalName(finalGoalName),
+        name: finalGoalName,
         targetAmount: 0,
         currentAmount: numericAmount,
         color: '#16a34a',
         icon: 'PiggyBank',
       };
 
+      const initialDeposit = {
+        date: today,
+        amount: numericAmount,
+        source: cleanName
+          ? `Sondage « ${survey.title} » • ${cleanName}`
+          : `Sondage « ${survey.title} »`,
+      };
+
       if (isSupabaseConfigured) {
-        const today = new Date().toISOString().slice(0, 10);
         const ownerCode = getOrCreateWorkspaceCode();
         await Promise.all([
           submitSurveyResponseToSupabase({
             id: `resp_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
             surveyId: survey.id,
-            contributorName: cleanName || 'Participant',
+            contributorName: cleanName || cleanObjective,
             amount: numericAmount,
             goalId: goal.id,
             createdAt: new Date().toISOString(),
@@ -188,9 +264,7 @@ export function SharedSurveyView({
                 amount: numericAmount,
                 category: 'projet',
                 date: today,
-                note: cleanName
-                  ? `Sondage « ${survey.title} » • ${cleanName}`
-                  : `Sondage « ${survey.title} »`,
+                note: initialDeposit.source,
                 goalId: goal.id,
               },
             ],
@@ -201,8 +275,45 @@ export function SharedSurveyView({
       }
 
       setCreatedGoal(goal);
+      setLiveGoalData({
+        id: goal.id,
+        name: goal.name,
+        currentAmount: goal.currentAmount,
+        targetAmount: goal.targetAmount,
+        color: goal.color,
+        icon: goal.icon,
+        currency: survey.currency,
+        deposits: [initialDeposit],
+        updatedAt: today,
+      });
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const handleConfirmChoice = async () => {
+    if (!createdGoal) return;
+    if (confirmChoice === 'show') {
+      setShowInlineTracker(true);
+      return;
+    }
+    if (confirmChoice === 'send') {
+      const goalUrl = buildSharedGoalUrl(createdGoal);
+      try {
+        if (navigator.share) {
+          await navigator.share({
+            title: createdGoal.name,
+            text: `Suivi de mon épargne « ${createdGoal.name} »`,
+            url: goalUrl,
+          });
+        } else {
+          await navigator.clipboard.writeText(goalUrl);
+        }
+        setSentFeedback(true);
+        setTimeout(() => setSentFeedback(false), 4000);
+      } catch {
+        window.prompt('Lien de votre épargne à envoyer :', goalUrl);
+      }
     }
   };
 
@@ -258,37 +369,121 @@ export function SharedSurveyView({
                 </p>
               </div>
             ) : createdGoal ? (
-              <div className="space-y-4 text-center">
-                <div className="w-12 h-12 rounded-2xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mx-auto">
-                  <CheckCircle2 className="w-7 h-7" />
-                </div>
-                <div>
+              <div className="space-y-4">
+                <div className="text-center space-y-2">
+                  <div className="w-12 h-12 rounded-2xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mx-auto">
+                    <CheckCircle2 className="w-7 h-7" />
+                  </div>
                   <h2 className="text-lg font-extrabold text-zinc-900 dark:text-white">
-                    Épargne validée !
+                    Épargne créée avec succès !
                   </h2>
-                  <p className="text-sm text-zinc-600 dark:text-zinc-300 mt-1">
-                    <strong>{createdGoal.name}</strong> a bien enregistré{' '}
+                  <p className="text-sm text-zinc-600 dark:text-zinc-300">
+                    Objectif <strong>{createdGoal.name}</strong> •{' '}
                     <strong className="text-emerald-600 dark:text-emerald-400 tabular-nums">
-                      {formatMoney(Number(amount), survey.currency)}
+                      {formatMoney(createdGoal.currentAmount, survey.currency)}
                     </strong>
-                    .
                   </p>
                 </div>
-                <div className="flex flex-col sm:flex-row gap-2 pt-2">
-                  <a
-                    href={buildSharedGoalUrl(createdGoal)}
-                    className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold transition-colors"
+
+                {/* Choice buttons: Display on same page OR Send */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => setConfirmChoice('show')}
+                    className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold transition-colors cursor-pointer"
                   >
-                    <ExternalLink className="w-4 h-4" />
-                    Voir l’épargne
-                  </a>
-                  <a
-                    href="/"
-                    className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-dark-gold bg-dark-gold-hover text-xs font-extrabold transition-colors"
+                    <Eye className="w-4 h-4" />
+                    Afficher sur cette page
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmChoice('send')}
+                    className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-dark-gold bg-dark-gold-hover text-xs font-extrabold transition-colors cursor-pointer"
                   >
-                    Retour à MonCoffre
-                  </a>
+                    {sentFeedback ? (
+                      <>
+                        <Check className="w-4 h-4 text-emerald-400" />
+                        Lien prêt / copié !
+                      </>
+                    ) : (
+                      <>
+                        <Send className="w-4 h-4" />
+                        Envoyer l’épargne
+                      </>
+                    )}
+                  </button>
                 </div>
+
+                {/* Inline Live Savings Tracker */}
+                {showInlineTracker && liveGoalData && (
+                  <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/5 p-4 space-y-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <div>
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
+                          Suivi de l’évolution en direct
+                        </span>
+                        <h3 className="text-base font-extrabold text-zinc-900 dark:text-white">
+                          {liveGoalData.name}
+                        </h3>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => void refreshLiveGoal(liveGoalData.id)}
+                        className="p-1.5 rounded-lg bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300 cursor-pointer"
+                        title="Actualiser"
+                      >
+                        <RefreshCw className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+
+                    <div className="text-2xl font-extrabold text-emerald-600 dark:text-emerald-400 tabular-nums">
+                      {formatMoney(liveGoalData.currentAmount, liveGoalData.currency)}
+                    </div>
+
+                    <div className="space-y-1.5 pt-2 border-t border-zinc-200 dark:border-zinc-800">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-zinc-500">
+                        Historique des versements
+                      </span>
+                      {liveGoalData.deposits.map((dep, i) => (
+                        <div
+                          key={`${dep.date}-${i}`}
+                          className="flex items-center justify-between text-xs py-1"
+                        >
+                          <div className="min-w-0">
+                            <p className="font-semibold text-zinc-800 dark:text-zinc-200 truncate">
+                              {dep.source}
+                            </p>
+                            <p className="text-[11px] text-zinc-400 flex items-center gap-1">
+                              <Calendar className="w-3 h-3" />
+                              {formatDateFR(dep.date)}
+                            </p>
+                          </div>
+                          <span className="font-bold text-emerald-600 dark:text-emerald-400 tabular-nums shrink-0">
+                            +{formatMoney(dep.amount, liveGoalData.currency)}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2 pt-2">
+                      <span className="text-[11px] text-zinc-500 truncate">
+                        {buildSharedGoalUrl(createdGoal)}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          await navigator.clipboard.writeText(buildSharedGoalUrl(createdGoal));
+                          setSentFeedback(true);
+                          setTimeout(() => setSentFeedback(false), 2500);
+                        }}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-zinc-200 dark:bg-zinc-800 text-[11px] font-bold cursor-pointer shrink-0"
+                      >
+                        <Copy className="w-3 h-3" />
+                        Copier
+                      </button>
+                    </div>
+                  </div>
+                )}
               </div>
             ) : hasSaidNo ? (
               <div className="rounded-2xl bg-red-500/10 border border-red-500/30 p-6 text-center space-y-3">
@@ -357,7 +552,7 @@ export function SharedSurveyView({
                   })}
                 </div>
 
-                {/* Final Question: Combien ? (Only when all Oui) */}
+                {/* Final Questions: Combien ? + Nom de l'objectif de l'épargne */}
                 {allAnsweredYes && (
                   <form
                     onSubmit={handleSubmit}
@@ -400,12 +595,26 @@ export function SharedSurveyView({
                     </div>
 
                     <div>
-                      <label className="block text-xs font-bold text-zinc-700 dark:text-zinc-300 mb-1.5">
-                        Votre nom ou libellé (optionnel)
+                      <label className="block text-sm font-extrabold text-zinc-900 dark:text-white mb-1.5">
+                        {questions.length + 2}. Nom de l’objectif de l’épargne *
                       </label>
                       <input
                         type="text"
-                        placeholder="Ex : Aminata, Ma contribution..."
+                        required
+                        placeholder="Ex : Cerena, Projet maison, Fonds d’urgence..."
+                        value={goalTitle}
+                        onChange={(e) => setGoalTitle(e.target.value)}
+                        className="w-full rounded-xl surface-input border px-3.5 py-2.5 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-bold text-zinc-700 dark:text-zinc-300 mb-1.5">
+                        Votre nom (optionnel)
+                      </label>
+                      <input
+                        type="text"
+                        placeholder="Ex : Aminata..."
                         value={contributorName}
                         onChange={(e) => setContributorName(e.target.value)}
                         className="w-full rounded-xl surface-input border px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
@@ -423,7 +632,7 @@ export function SharedSurveyView({
                       disabled={submitting}
                       className="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white text-sm font-extrabold transition-colors cursor-pointer shadow-sm"
                     >
-                      {submitting ? 'Validation en cours...' : 'Valider mon montant'}
+                      {submitting ? 'Validation en cours...' : 'Valider'}
                     </button>
                   </form>
                 )}
@@ -432,6 +641,23 @@ export function SharedSurveyView({
           </div>
         </div>
       </div>
+
+      <ConfirmModal
+        isOpen={Boolean(confirmChoice)}
+        title={
+          confirmChoice === 'show'
+            ? 'Afficher l’épargne sur cette page ?'
+            : 'Envoyer cette épargne ?'
+        }
+        message={
+          confirmChoice === 'show'
+            ? 'Voulez-vous afficher le suivi en direct de cette épargne sur la même page ?'
+            : 'Voulez-vous préparer et partager le lien de suivi de cette épargne ?'
+        }
+        confirmLabel="Confirmer"
+        onConfirm={() => void handleConfirmChoice()}
+        onCancel={() => setConfirmChoice(null)}
+      />
     </div>
   );
 }
