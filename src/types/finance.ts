@@ -8,6 +8,7 @@ export interface CurrencyConfig {
   label: string;
   locale: string;
   decimals: number;
+  rateFromEUR: number; // 1 EUR = rateFromEUR units of this currency
 }
 
 export interface CategoryMeta {
@@ -26,7 +27,8 @@ export interface Transaction {
   category: string;
   date: string; // YYYY-MM-DD
   note?: string;
-  goalId?: string; // Optional link to a savings goal when type === 'savings'
+  goalId?: string; // Link to a savings goal when type === 'savings'
+  parentIncomeId?: string; // Links an auto-saved portion back to its parent income transaction
 }
 
 export interface SavingsGoal {

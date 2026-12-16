@@ -119,7 +119,7 @@ export function TransactionsView({
           <button
             type="button"
             onClick={() => exportTransactionsToCSV(filtered)}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border border-zinc-300/80 dark:border-zinc-800 bg-[#f8f8f7] dark:bg-[#1a1c20] text-zinc-700 dark:text-zinc-200 hover:bg-zinc-200/70 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
           >
             <Download className="w-3.5 h-3.5" />
             Export CSV
@@ -127,7 +127,7 @@ export function TransactionsView({
           <button
             type="button"
             onClick={onExportJSON}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border border-zinc-300/80 dark:border-zinc-800 bg-[#f8f8f7] dark:bg-[#1a1c20] text-zinc-700 dark:text-zinc-200 hover:bg-zinc-200/70 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
           >
             <Download className="w-3.5 h-3.5" />
             Sauvegarde JSON
@@ -135,7 +135,7 @@ export function TransactionsView({
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border border-zinc-300/80 dark:border-zinc-800 bg-[#f8f8f7] dark:bg-[#1a1c20] text-zinc-700 dark:text-zinc-200 hover:bg-zinc-200/70 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
           >
             <Upload className="w-3.5 h-3.5" />
             Importer
@@ -150,7 +150,7 @@ export function TransactionsView({
           <button
             type="button"
             onClick={() => onAdd('expense')}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-gradient-to-r from-teal-600 to-emerald-600 hover:from-teal-700 hover:to-emerald-700 text-white shadow-sm transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-dark-gold bg-dark-gold-hover text-white shadow-sm transition-colors cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             Nouvelle opération
@@ -159,13 +159,13 @@ export function TransactionsView({
       </div>
 
       {importMessage && (
-        <div className="px-4 py-3 rounded-xl bg-indigo-50 dark:bg-indigo-500/15 border border-indigo-200 dark:border-indigo-500/30 text-xs font-semibold text-indigo-700 dark:text-indigo-300">
+        <div className="px-4 py-3 rounded-xl bg-[#b8862d]/15 border border-[#b8862d]/30 text-xs font-semibold text-[#855e17] dark:text-[#e2be6b]">
           {importMessage}
         </div>
       )}
 
       {/* Filter Bar */}
-      <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-4 shadow-xs space-y-3">
+      <div className="rounded-2xl bg-[#f8f8f7] dark:bg-[#1a1c20] border border-zinc-300/80 dark:border-zinc-800 p-4 shadow-xs space-y-3">
         <div className="flex flex-col md:flex-row gap-3">
           {/* Search */}
           <div className="relative flex-1">
@@ -175,7 +175,7 @@ export function TransactionsView({
               placeholder="Rechercher un libellé, une catégorie ou une note..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full pl-10 pr-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/40"
+              className="w-full pl-10 pr-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/70 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-teal-500/40"
             />
           </div>
 
@@ -183,7 +183,7 @@ export function TransactionsView({
           <select
             value={categoryFilter}
             onChange={(e) => setCategoryFilter(e.target.value)}
-            className="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 px-3.5 py-2 text-sm text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/40"
+            className="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/70 px-3.5 py-2 text-sm text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-500/40"
           >
             <option value="all">Toutes les catégories</option>
             {CATEGORIES.map((c) => (
@@ -197,7 +197,7 @@ export function TransactionsView({
           <select
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
-            className="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 px-3.5 py-2 text-sm text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/40"
+            className="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/70 px-3.5 py-2 text-sm text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-500/40"
           >
             <option value="date-desc">Plus récentes</option>
             <option value="date-asc">Plus anciennes</option>
@@ -223,8 +223,8 @@ export function TransactionsView({
                 onClick={() => setTypeFilter(pill.id)}
                 className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
                   typeFilter === pill.id
-                    ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900'
-                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
+                    ? 'bg-dark-gold text-white'
+                    : 'bg-zinc-200/80 text-zinc-700 hover:bg-zinc-300 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700'
                 }`}
               >
                 {pill.label}
@@ -242,7 +242,7 @@ export function TransactionsView({
             <span className="font-semibold text-rose-600 dark:text-rose-400">
               −{formatMoney(totals.expense, currency)}
             </span>
-            {totals.savings > 0 && (
+            {totals.savings !== 0 && (
               <span className="font-semibold text-indigo-600 dark:text-indigo-400">
                 ↗ {formatMoney(totals.savings, currency)}
               </span>
@@ -252,7 +252,7 @@ export function TransactionsView({
       </div>
 
       {/* Operations Table / List */}
-      <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xs overflow-hidden">
+      <div className="rounded-2xl bg-[#f8f8f7] dark:bg-[#1a1c20] border border-zinc-300/80 dark:border-zinc-800 shadow-xs overflow-hidden">
         {filtered.length === 0 ? (
           <div className="py-16 text-center">
             <p className="text-sm font-semibold text-slate-700 dark:text-slate-300">
@@ -286,10 +286,10 @@ export function TransactionsView({
                         <span
                           className={`hidden sm:inline-flex text-[10px] font-bold uppercase px-2 py-0.5 rounded-full ${
                             tx.type === 'income'
-                              ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300'
+                              ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
                               : tx.type === 'savings'
-                              ? 'bg-teal-50 text-teal-700 dark:bg-teal-500/15 dark:text-teal-300'
-                              : 'bg-rose-50 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300'
+                              ? 'bg-indigo-500/15 text-indigo-700 dark:text-indigo-300'
+                              : 'bg-rose-500/15 text-rose-700 dark:text-rose-300'
                           }`}
                         >
                           {tx.type === 'income'
@@ -312,7 +312,7 @@ export function TransactionsView({
                         tx.type === 'income'
                           ? 'text-emerald-600 dark:text-emerald-400'
                           : tx.type === 'savings'
-                          ? 'text-teal-600 dark:text-teal-400'
+                          ? 'text-indigo-600 dark:text-indigo-400'
                           : 'text-rose-600 dark:text-rose-400'
                       }`}
                     >

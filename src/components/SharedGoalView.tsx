@@ -131,26 +131,26 @@ export function SharedGoalView({ goalId }: SharedGoalViewProps) {
   const completed = hasTarget && data.currentAmount >= data.targetAmount;
 
   return (
-    <div className="min-h-screen bg-[#f4f7f6] dark:bg-[#071112] text-slate-900 dark:text-slate-100 flex items-center justify-center p-4 sm:p-6">
+    <div className="min-h-screen surface-canvas text-slate-900 dark:text-slate-100 flex items-center justify-center p-4 sm:p-6">
       <div className="w-full max-w-lg space-y-5">
         {/* Privacy + Live status badge */}
         <div className="flex flex-wrap items-center justify-center gap-2">
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-teal-50 dark:bg-teal-500/15 text-teal-800 dark:text-teal-300 text-xs font-semibold border border-teal-200/70 dark:border-teal-500/30">
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 text-xs font-semibold border border-indigo-500/30">
             <Lock className="w-3.5 h-3.5" />
             Accès restreint — Uniquement cette épargne
           </span>
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-[11px] font-bold">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-[11px] font-bold">
             <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
             {liveSource === 'supabase' ? 'En direct (Supabase)' : 'En direct'}
           </span>
         </div>
 
         {/* Main Card */}
-        <div className="rounded-3xl bg-white dark:bg-[#0d191b] border border-teal-900/10 dark:border-teal-500/20 shadow-xl overflow-hidden">
+        <div className="rounded-3xl surface-panel border shadow-xl overflow-hidden">
           <div
             className="p-6 text-white"
             style={{
-              background: `linear-gradient(135deg, ${data.color}, #0369a1)`,
+              background: `linear-gradient(135deg, ${data.color || '#4f46e5'}, #0284c7)`,
             }}
           >
             <div className="flex items-center justify-between gap-3">
@@ -228,8 +228,8 @@ export function SharedGoalView({ goalId }: SharedGoalViewProps) {
           </div>
 
           <div className="p-6 space-y-3">
-            <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
-              <PiggyBank className="w-4 h-4 text-teal-600" />
+            <h2 className="text-xs font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-400 flex items-center gap-1.5">
+              <PiggyBank className="w-4 h-4 text-[#b8862d]" />
               Historique de cette épargne
             </h2>
 
@@ -250,7 +250,7 @@ export function SharedGoalView({ goalId }: SharedGoalViewProps) {
                       </p>
                       <p className="text-xs text-slate-400">{formatDateFR(dep.date)}</p>
                     </div>
-                    <span className="font-bold text-teal-700 dark:text-teal-300 tabular-nums shrink-0">
+                    <span className="font-bold text-[#9a6f1e] dark:text-[#e2be6b] tabular-nums shrink-0">
                       {dep.amount >= 0 ? '+' : '−'}
                       {formatMoney(Math.abs(dep.amount), data.currency)}
                     </span>

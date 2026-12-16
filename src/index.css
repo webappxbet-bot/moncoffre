@@ -8,19 +8,69 @@
     scroll-behavior: smooth;
   }
 
+  /* Crisp Light Fintech Canvas */
   body {
-    background-color: #f4f7f6;
+    background-color: #f4f6fb;
     color: #0f172a;
   }
 
+  /* Deep Midnight Navy Dark Mode */
   .dark body {
-    background-color: #071112;
+    background-color: #090e1a;
     color: #f1f5f9;
   }
 }
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+/* Signature Brand Gradients */
+.bg-dark-gold {
+  background: linear-gradient(135deg, #4f46e5 0%, #6366f1 50%, #0ea5e9 100%);
+}
+
+.bg-dark-gold-hover:hover {
+  background: linear-gradient(135deg, #4338ca 0%, #4f46e5 50%, #0284c7 100%);
+}
+
+.bg-savings-gradient {
+  background: linear-gradient(135deg, #059669 0%, #0d9488 55%, #0284c7 100%);
+}
+
+/* Clean Elevated Surfaces */
+.surface-canvas {
+  background-color: #f4f6fb;
+}
+.dark .surface-canvas {
+  background-color: #090e1a;
+}
+
+.surface-panel {
+  background-color: #ffffff;
+  border-color: #e2e8f0;
+}
+.dark .surface-panel {
+  background-color: #111827;
+  border-color: #1f2937;
+}
+
+.surface-sidebar {
+  background-color: #ffffff;
+  border-color: #e2e8f0;
+}
+.dark .surface-sidebar {
+  background-color: #0d1322;
+  border-color: #1e293b;
+}
+
+.surface-input {
+  background-color: #f8fafc;
+  border-color: #cbd5e1;
+}
+.dark .surface-input {
+  background-color: #0f172a;
+  border-color: #334155;
 }
 
 ::-webkit-scrollbar {
@@ -33,10 +83,10 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(13, 148, 136, 0.3);
+  background: rgba(99, 102, 241, 0.35);
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(13, 148, 136, 0.55);
+  background: rgba(99, 102, 241, 0.6);
 }

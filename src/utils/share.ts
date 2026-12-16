@@ -18,7 +18,45 @@ export interface SharedGoalPayload {
 }
 
 export const STORAGE_KEY = 'moncoffre_state_v3';
+export const WORKSPACE_CODE_KEY = 'moncoffre_workspace_code_v1';
 
+export function getStorageKeyForUser(userId?: string | null): string {
+  return userId ? `moncoffre_user_${userId}` : STORAGE_KEY;
+}
+
+function randomToken(length = 5): string {
+  const alphabet = '23456789abcdefghjkmnpqrstuvwxyz';
+  const bytes = new Uint8Array(length);
+  crypto.getRandomValues(bytes);
+  return Array.from(bytes, (b) => alphabet[b % alphabet.length]).join('');
+}
+
+export function getOrCreateWorkspaceCode(): string {
+  try {
+    const existing = localStorage.getItem(WORKSPACE_CODE_KEY);
+    if (existing && existing.trim().length >= 8) return existing.trim();
+    const code = `MC-${randomToken(4).toUpperCase()}-${randomToken(4).toUpperCase()}`;
+    localStorage.setItem(WORKSPACE_CODE_KEY, code);
+    return code;
+  } catch {
+    return `MC-${randomToken(4).toUpperCase()}-${randomToken(4).toUpperCase()}`;
+  }
+}
+
+export function setWorkspaceCodeStorage(newCode: string): string {
+  const clean = newCode.trim().toUpperCase();
+  try {
+    localStorage.setItem(WORKSPACE_CODE_KEY, clean);
+  } catch {
+    // Ignore storage error
+  }
+  return clean;
+}
+
+/**
+ * Generates a readable yet unguessable ID (e.g., "voyage-k8p2m")
+ * to prevent URL guessing and cross-user collisions on Supabase.
+ */
 export function slugifyGoalName(name: string, existingIds: string[] = []): string {
   const base =
     name
@@ -27,12 +65,13 @@ export function slugifyGoalName(name: string, existingIds: string[] = []): strin
       .replace(/[\u0300-\u036f]/g, '')
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/^-+|-+$/g, '')
-      .slice(0, 28) || 'epargne';
+      .slice(0, 22) || 'epargne';
 
-  if (!existingIds.includes(base)) return base;
-  let i = 2;
-  while (existingIds.includes(`${base}-${i}`)) i++;
-  return `${base}-${i}`;
+  let candidate = `${base}-${randomToken(5)}`;
+  while (existingIds.includes(candidate)) {
+    candidate = `${base}-${randomToken(5)}`;
+  }
+  return candidate;
 }
 
 export function buildSharedGoalUrl(goal: SavingsGoal): string {
@@ -55,34 +94,45 @@ export function getSharedGoalIdFromUrl(): string | null {
 
 export function readLiveGoalFromLocalStorage(goalId: string): SharedGoalPayload | null {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return null;
-    const state = JSON.parse(raw) as Partial<FinanceState>;
-    const goal = state.goals?.find((g) => g.id === goalId);
-    if (!goal) return null;
+    const keysToCheck: string[] = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && (k === STORAGE_KEY || k.startsWith('moncoffre_user_'))) {
+        keysToCheck.push(k);
+      }
+    }
 
-    const deposits = (state.transactions ?? [])
-      .filter((t: Transaction) => t.type === 'savings' && t.goalId === goal.id)
-      .sort((a, b) => b.date.localeCompare(a.date))
-      .slice(0, 50)
-      .map((t) => ({
-        date: t.date,
-        amount: t.amount,
-        source: t.note || t.title,
-      }));
+    for (const key of keysToCheck) {
+      const raw = localStorage.getItem(key);
+      if (!raw) continue;
+      const state = JSON.parse(raw) as Partial<FinanceState>;
+      const goal = state.goals?.find((g) => g.id === goalId);
+      if (!goal) continue;
 
-    return {
-      id: goal.id,
-      name: goal.name,
-      currentAmount: goal.currentAmount,
-      targetAmount: goal.targetAmount,
-      deadline: goal.deadline,
-      color: goal.color,
-      icon: goal.icon,
-      currency: state.currency ?? 'XOF',
-      deposits,
-      updatedAt: new Date().toISOString().slice(0, 10),
-    };
+      const deposits = (state.transactions ?? [])
+        .filter((t: Transaction) => t.type === 'savings' && t.goalId === goal.id)
+        .sort((a, b) => b.date.localeCompare(a.date))
+        .slice(0, 50)
+        .map((t) => ({
+          date: t.date,
+          amount: t.amount,
+          source: t.note || t.title,
+        }));
+
+      return {
+        id: goal.id,
+        name: goal.name,
+        currentAmount: goal.currentAmount,
+        targetAmount: goal.targetAmount,
+        deadline: goal.deadline,
+        color: goal.color,
+        icon: goal.icon,
+        currency: state.currency ?? 'XOF',
+        deposits,
+        updatedAt: new Date().toISOString().slice(0, 10),
+      };
+    }
+    return null;
   } catch {
     return null;
   }

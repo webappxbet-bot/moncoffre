@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import {
+  AlertCircle,
   Calendar,
   Check,
   CheckCircle2,
@@ -11,6 +12,7 @@ import {
   X,
 } from 'lucide-react';
 import { CURRENCIES } from '../data/defaults';
+import type { ActionResult } from '../hooks/useFinanceStore';
 import type { CurrencyCode, SavingsGoal, Transaction } from '../types/finance';
 import { formatDateFR, formatMoney } from '../utils/format';
 import { buildSharedGoalUrl } from '../utils/share';
@@ -21,13 +23,13 @@ interface SavingsViewProps {
   allTransactions: Transaction[];
   goals: SavingsGoal[];
   currency: CurrencyCode;
-  onAddGoal: (goal: Omit<SavingsGoal, 'id'>, initialSource?: string) => void;
+  onAddGoal: (goal: Omit<SavingsGoal, 'id'>, initialSource?: string) => ActionResult;
   onDeleteGoal: (id: string) => void;
-  onContributeGoal: (goalId: string, amount: number, source?: string) => void;
+  onContributeGoal: (goalId: string, amount: number, source?: string) => ActionResult;
   onDeleteTransaction: (id: string) => void;
 }
 
-const GOAL_COLORS = ['#0d9488', '#0284c7', '#10b981', '#f59e0b', '#8b5cf6', '#f43f5e'];
+const GOAL_COLORS = ['#4f46e5', '#0ea5e9', '#10b981', '#f59e0b', '#8b5cf6', '#f43f5e'];
 const GOAL_ICONS = ['PiggyBank', 'ShieldCheck', 'Plane', 'Laptop', 'Home', 'Car', 'Target'];
 
 export function SavingsView({
@@ -51,6 +53,7 @@ export function SavingsView({
 
   const [contribAmounts, setContribAmounts] = useState<Record<string, string>>({});
   const [contribSources, setContribSources] = useState<Record<string, string>>({});
+  const [goalErrors, setGoalErrors] = useState<Record<string, string>>({});
   const [copiedGoalId, setCopiedGoalId] = useState<string | null>(null);
 
   const symbol = CURRENCIES[currency]?.symbol ?? 'FCFA';
@@ -109,7 +112,21 @@ export function SavingsView({
     const value = parseFloat((raw || '').replace(',', '.'));
     if (Number.isNaN(value) || value <= 0) return;
     const source = contribSources[goalId] ?? '';
-    onContributeGoal(goalId, sign * value, source);
+    const res = onContributeGoal(goalId, sign * value, source);
+    if (!res.ok) {
+      setGoalErrors((prev) => ({
+        ...prev,
+        [goalId]: res.error ?? 'Opération impossible.',
+      }));
+      setTimeout(() => {
+        setGoalErrors((prev) => {
+          const next = { ...prev };
+          delete next[goalId];
+          return next;
+        });
+      }, 4500);
+      return;
+    }
     setContribAmounts((prev) => ({ ...prev, [goalId]: '' }));
     setContribSources((prev) => ({ ...prev, [goalId]: '' }));
   };
@@ -141,7 +158,7 @@ export function SavingsView({
         <button
           type="button"
           onClick={() => setShowNewGoal((v) => !v)}
-          className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-semibold bg-gradient-to-r from-teal-600 to-emerald-600 hover:from-teal-700 hover:to-emerald-700 text-white shadow-sm transition-colors cursor-pointer"
+          className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-semibold bg-dark-gold bg-dark-gold-hover text-white shadow-sm transition-colors cursor-pointer"
         >
           <Plus className="w-4 h-4" />
           Nouvelle épargne
@@ -149,7 +166,7 @@ export function SavingsView({
       </div>
 
       {/* Coherent Savings Summary */}
-      <div className="rounded-2xl bg-gradient-to-br from-teal-600 via-emerald-600 to-sky-700 text-white p-6 shadow-lg shadow-teal-600/20">
+      <div className="rounded-2xl bg-savings-gradient text-white p-6 shadow-lg shadow-emerald-600/20">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-center">
           <div>
             <div className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-teal-50 mb-1.5">
@@ -194,7 +211,7 @@ export function SavingsView({
       {showNewGoal && (
         <form
           onSubmit={handleCreateGoal}
-          className="rounded-2xl bg-white dark:bg-[#0d191b] border border-teal-500/30 p-5 shadow-sm space-y-4"
+          className="rounded-2xl bg-[#f8f8f7] dark:bg-[#1a1c20] border border-[#b8862d]/40 p-5 shadow-sm space-y-4"
         >
           <h2 className="text-base font-bold text-slate-900 dark:text-white">
             Créer une nouvelle épargne
@@ -305,7 +322,7 @@ export function SavingsView({
               </button>
               <button
                 type="submit"
-                className="px-4 py-2 rounded-xl text-xs font-semibold bg-teal-600 hover:bg-teal-700 text-white cursor-pointer"
+                className="px-4 py-2 rounded-xl text-xs font-semibold bg-dark-gold bg-dark-gold-hover text-white cursor-pointer"
               >
                 Créer l’épargne
               </button>
@@ -316,8 +333,8 @@ export function SavingsView({
 
       {/* Goals Grid */}
       {goals.length === 0 ? (
-        <div className="rounded-2xl bg-white dark:bg-[#0d191b] border border-teal-900/10 dark:border-teal-500/15 p-12 text-center">
-          <PiggyBank className="w-10 h-10 text-teal-600 mx-auto mb-3" />
+        <div className="rounded-2xl surface-panel border p-12 text-center">
+          <PiggyBank className="w-10 h-10 text-indigo-600 dark:text-indigo-400 mx-auto mb-3" />
           <h3 className="text-base font-bold text-slate-900 dark:text-white">
             Aucune épargne créée pour le moment
           </h3>
@@ -341,7 +358,7 @@ export function SavingsView({
             return (
               <div
                 key={goal.id}
-                className="rounded-2xl bg-white dark:bg-[#0d191b] border border-teal-900/10 dark:border-teal-500/15 p-5 shadow-xs flex flex-col justify-between gap-4"
+                className="rounded-2xl surface-panel border p-5 shadow-xs flex flex-col justify-between gap-4"
               >
                 <div className="space-y-4">
                   <div className="flex items-start justify-between gap-2">
@@ -371,8 +388,8 @@ export function SavingsView({
                         onClick={() => handleShareGoal(goal)}
                         className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
                           copiedGoalId === goal.id
-                            ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300'
-                            : 'bg-teal-50 text-teal-700 hover:bg-teal-100 dark:bg-teal-500/15 dark:text-teal-300 dark:hover:bg-teal-500/25'
+                            ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                            : 'bg-indigo-500/15 text-indigo-700 hover:bg-indigo-500/25 dark:text-indigo-300'
                         }`}
                         title="Copier le lien privé"
                       >
@@ -469,7 +486,7 @@ export function SavingsView({
                             {formatDateFR(dep.date)} • {dep.note || dep.title}
                           </span>
                           <div className="flex items-center gap-2 shrink-0">
-                            <span className="font-bold tabular-nums text-teal-700 dark:text-teal-300">
+                            <span className="font-bold tabular-nums text-indigo-600 dark:text-indigo-400">
                               {dep.amount >= 0 ? '+' : '−'}
                               {formatMoney(Math.abs(dep.amount), currency)}
                             </span>
@@ -490,6 +507,12 @@ export function SavingsView({
 
                 {/* Quick Contribute with Provenance */}
                 <div className="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-2">
+                  {goalErrors[goal.id] && (
+                    <div className="flex items-start gap-1.5 rounded-xl bg-rose-50 dark:bg-rose-500/15 px-3 py-2 text-xs font-semibold text-rose-700 dark:text-rose-300">
+                      <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                      <span>{goalErrors[goal.id]}</span>
+                    </div>
+                  )}
                   <input
                     type="text"
                     placeholder="D’où ça vient ? (ex : Salaire, Extra, Tontine...)"
@@ -514,7 +537,7 @@ export function SavingsView({
                     <button
                       type="button"
                       onClick={() => handleQuickContribute(goal.id, 1)}
-                      className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-teal-600 hover:bg-teal-700 text-white transition-colors cursor-pointer"
+                      className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-dark-gold bg-dark-gold-hover text-white transition-colors cursor-pointer"
                     >
                       + Épargner
                     </button>

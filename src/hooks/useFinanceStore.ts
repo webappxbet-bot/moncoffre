@@ -1,9 +1,19 @@
-import { useEffect, useState } from 'react';
-import { createEmptyInitialState, createInitialDemoState } from '../data/defaults';
+import { useCallback, useEffect, useState } from 'react';
+import {
+  createEmptyInitialState,
+  createInitialDemoState,
+  getCategoryMeta,
+} from '../data/defaults';
 import {
   deleteGoalFromSupabase,
+  getCloudSyncStatus,
   isSupabaseConfigured,
+  pullUserAccountState,
+  pullWorkspaceFromSupabase,
+  pushUserAccountState,
+  pushWorkspaceToSupabase,
   syncGoalToSupabase,
+  type CloudSyncStatus,
 } from '../lib/supabase';
 import type {
   CurrencyCode,
@@ -11,7 +21,26 @@ import type {
   SavingsGoal,
   Transaction,
 } from '../types/finance';
-import { slugifyGoalName, STORAGE_KEY } from '../utils/share';
+import { convertCurrencyAmount, formatMoney } from '../utils/format';
+import {
+  getOrCreateWorkspaceCode,
+  getStorageKeyForUser,
+  setWorkspaceCodeStorage,
+  slugifyGoalName,
+  STORAGE_KEY,
+} from '../utils/share';
+
+export interface IncomeSavingsSplit {
+  savedAmount: number;
+  savingsCategory: string; // 'livret' | 'urgence' | 'projet' | 'placement'
+  goalId?: string;
+  newGoalName?: string;
+}
+
+export interface ActionResult {
+  ok: boolean;
+  error?: string;
+}
 
 function recomputeGoalsFromTransactions(
   goals: SavingsGoal[],
@@ -28,9 +57,77 @@ function recomputeGoalsFromTransactions(
   });
 }
 
-function loadState(): FinanceState {
+export function computeGlobalAvailableBalance(transactions: Transaction[]): number {
+  return transactions.reduce((acc, t) => {
+    if (t.type === 'income') return acc + t.amount;
+    return acc - t.amount;
+  }, 0);
+}
+
+function resolveOrCreateGoal(
+  goals: SavingsGoal[],
+  goalId?: string,
+  newGoalName?: string,
+  fallbackCategory = 'livret'
+): { nextGoals: SavingsGoal[]; resolvedGoalId: string; goalName: string } {
+  const nextGoals = [...goals];
+  const cleanNewName = newGoalName?.trim();
+
+  if (cleanNewName) {
+    const existing = nextGoals.find(
+      (g) => g.name.toLowerCase() === cleanNewName.toLowerCase()
+    );
+    if (existing) {
+      return { nextGoals, resolvedGoalId: existing.id, goalName: existing.name };
+    }
+    const catMeta = getCategoryMeta(fallbackCategory);
+    const newId = slugifyGoalName(
+      cleanNewName,
+      nextGoals.map((g) => g.id)
+    );
+    nextGoals.push({
+      id: newId,
+      name: cleanNewName,
+      targetAmount: 0,
+      currentAmount: 0,
+      color: catMeta.color || '#b8862d',
+      icon: catMeta.icon || 'PiggyBank',
+    });
+    return { nextGoals, resolvedGoalId: newId, goalName: cleanNewName };
+  }
+
+  if (goalId) {
+    const found = nextGoals.find((g) => g.id === goalId);
+    if (found) {
+      return { nextGoals, resolvedGoalId: found.id, goalName: found.name };
+    }
+  }
+
+  if (nextGoals.length > 0) {
+    return {
+      nextGoals,
+      resolvedGoalId: nextGoals[0].id,
+      goalName: nextGoals[0].name,
+    };
+  }
+
+  const catMeta = getCategoryMeta(fallbackCategory);
+  const defaultName = catMeta.type === 'savings' ? catMeta.label : 'Mon épargne';
+  const defaultId = slugifyGoalName(defaultName, []);
+  nextGoals.push({
+    id: defaultId,
+    name: defaultName,
+    targetAmount: 0,
+    currentAmount: 0,
+    color: catMeta.color || '#b8862d',
+    icon: catMeta.icon || 'PiggyBank',
+  });
+  return { nextGoals, resolvedGoalId: defaultId, goalName: defaultName };
+}
+
+function loadStateFromKey(storageKey: string): FinanceState {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = localStorage.getItem(storageKey);
     if (raw) {
       const parsed = JSON.parse(raw) as Partial<FinanceState>;
       if (Array.isArray(parsed.transactions)) {
@@ -45,7 +142,8 @@ function loadState(): FinanceState {
             typeof parsed.savingsTargetRate === 'number'
               ? parsed.savingsTargetRate
               : fallback.savingsTargetRate,
-          darkMode: Boolean(parsed.darkMode),
+          darkMode:
+            typeof parsed.darkMode === 'boolean' ? parsed.darkMode : true,
         };
       }
     }
@@ -55,22 +153,141 @@ function loadState(): FinanceState {
   return createEmptyInitialState();
 }
 
-export function useFinanceStore() {
-  const [state, setState] = useState<FinanceState>(loadState);
+export function useFinanceStore(userId?: string | null) {
+  const activeStorageKey = getStorageKeyForUser(userId);
+  const [state, setState] = useState<FinanceState>(() =>
+    loadStateFromKey(activeStorageKey)
+  );
+  const [workspaceCode, setWorkspaceCode] = useState<string>(getOrCreateWorkspaceCode);
+  const [cloudStatus, setCloudStatus] = useState<CloudSyncStatus>(() =>
+    getCloudSyncStatus(Boolean(userId))
+  );
+  const [hasGuestDataToImport, setHasGuestDataToImport] = useState(false);
+
+  const syncToCloud = useCallback(
+    async (nextState: FinanceState, code: string, uid?: string | null) => {
+      if (!isSupabaseConfigured) return;
+      const wsOk = uid
+        ? await pushUserAccountState(uid, nextState)
+        : await pushWorkspaceToSupabase(code, nextState);
+      for (const goal of nextState.goals) {
+        await syncGoalToSupabase(goal, nextState.transactions, nextState.currency, code, uid);
+      }
+      setCloudStatus(wsOk ? 'synced' : getCloudSyncStatus(Boolean(uid)));
+    },
+    []
+  );
+
+  const commitState = useCallback(
+    (updater: (prev: FinanceState) => FinanceState) => {
+      setState((prev) => {
+        const latestBase = localStorage.getItem(activeStorageKey)
+          ? loadStateFromKey(activeStorageKey)
+          : prev;
+        const next = updater(latestBase);
+        try {
+          localStorage.setItem(activeStorageKey, JSON.stringify(next));
+        } catch {
+          // Ignore quota errors
+        }
+        void syncToCloud(next, workspaceCode, userId);
+        return next;
+      });
+    },
+    [activeStorageKey, syncToCloud, workspaceCode, userId]
+  );
 
   useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    } catch {
-      // Ignore quota errors
-    }
+    const localForTarget = loadStateFromKey(activeStorageKey);
+    setState(localForTarget);
+    setCloudStatus(getCloudSyncStatus(Boolean(userId)));
 
-    if (isSupabaseConfigured) {
-      state.goals.forEach((goal) => {
-        void syncGoalToSupabase(goal, state.transactions, state.currency);
+    if (userId) {
+      const guestState = loadStateFromKey(STORAGE_KEY);
+      const guestNonEmpty =
+        guestState.transactions.length > 0 ||
+        guestState.goals.length > 0 ||
+        guestState.budgets.length > 0;
+
+      if (!isSupabaseConfigured) {
+        setHasGuestDataToImport(guestNonEmpty);
+        return;
+      }
+
+      void pullUserAccountState(userId).then((remote) => {
+        if (
+          remote &&
+          Array.isArray(remote.transactions) &&
+          (remote.transactions.length > 0 || (remote.goals?.length ?? 0) > 0)
+        ) {
+          const goals = Array.isArray(remote.goals) ? remote.goals : [];
+          const hydrated: FinanceState = {
+            ...remote,
+            goals: recomputeGoalsFromTransactions(goals, remote.transactions),
+          };
+          try {
+            localStorage.setItem(activeStorageKey, JSON.stringify(hydrated));
+          } catch {
+            // Ignore
+          }
+          setState(hydrated);
+          setCloudStatus('synced');
+          setHasGuestDataToImport(guestNonEmpty);
+        } else if (
+          localForTarget.transactions.length === 0 &&
+          localForTarget.goals.length === 0 &&
+          guestNonEmpty
+        ) {
+          try {
+            localStorage.setItem(activeStorageKey, JSON.stringify(guestState));
+            localStorage.removeItem(STORAGE_KEY);
+          } catch {
+            // Ignore
+          }
+          setState(guestState);
+          setHasGuestDataToImport(false);
+          void syncToCloud(guestState, workspaceCode, userId);
+        } else {
+          setCloudStatus(getCloudSyncStatus(true));
+          setHasGuestDataToImport(guestNonEmpty);
+        }
       });
+    } else {
+      setHasGuestDataToImport(false);
+      if (!isSupabaseConfigured) return;
+      const hasLocal = Boolean(localStorage.getItem(STORAGE_KEY));
+      if (!hasLocal && localForTarget.transactions.length === 0 && localForTarget.goals.length === 0) {
+        void pullWorkspaceFromSupabase(workspaceCode).then((remote) => {
+          if (remote && Array.isArray(remote.transactions) && remote.transactions.length > 0) {
+            const goals = Array.isArray(remote.goals) ? remote.goals : [];
+            const hydrated: FinanceState = {
+              ...remote,
+              goals: recomputeGoalsFromTransactions(goals, remote.transactions),
+            };
+            try {
+              localStorage.setItem(STORAGE_KEY, JSON.stringify(hydrated));
+            } catch {
+              // Ignore
+            }
+            setState(hydrated);
+            setCloudStatus('synced');
+          } else {
+            setCloudStatus(getCloudSyncStatus(false));
+          }
+        });
+      }
     }
-  }, [state]);
+  }, [userId, activeStorageKey, workspaceCode, syncToCloud]);
+
+  useEffect(() => {
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === activeStorageKey && e.newValue) {
+        setState(loadStateFromKey(activeStorageKey));
+      }
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, [activeStorageKey]);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -81,60 +298,122 @@ export function useFinanceStore() {
     }
   }, [state.darkMode]);
 
+  const importGuestDataIntoAccount = () => {
+    if (!userId) return;
+    const guest = loadStateFromKey(STORAGE_KEY);
+    if (guest.transactions.length === 0 && guest.goals.length === 0 && guest.budgets.length === 0) {
+      setHasGuestDataToImport(false);
+      return;
+    }
+    commitState((prev) => {
+      const existingTxIds = new Set(prev.transactions.map((t) => t.id));
+      const existingGoalIds = new Set(prev.goals.map((g) => g.id));
+      const mergedGoals = [
+        ...prev.goals,
+        ...guest.goals.filter((g) => !existingGoalIds.has(g.id)),
+      ];
+      const mergedTxs = [
+        ...prev.transactions,
+        ...guest.transactions
+          .filter((t) => !existingTxIds.has(t.id))
+          .map((t) => ({
+            ...t,
+            amount:
+              guest.currency === prev.currency
+                ? t.amount
+                : convertCurrencyAmount(t.amount, guest.currency, prev.currency),
+          })),
+      ];
+      return {
+        ...prev,
+        transactions: mergedTxs,
+        goals: recomputeGoalsFromTransactions(mergedGoals, mergedTxs),
+      };
+    });
+    try {
+      localStorage.removeItem(STORAGE_KEY);
+    } catch {
+      // Ignore
+    }
+    setHasGuestDataToImport(false);
+  };
+
+  const restoreWorkspaceByCode = async (inputCode: string): Promise<ActionResult> => {
+    const clean = inputCode.trim().toUpperCase();
+    if (clean.length < 8) {
+      return { ok: false, error: 'Code invalide (minimum 8 caractères).' };
+    }
+    const remote = await pullWorkspaceFromSupabase(clean);
+    setCloudStatus(getCloudSyncStatus(Boolean(userId)));
+    if (!remote) {
+      if (getCloudSyncStatus(Boolean(userId)) === 'tables_missing') {
+        return {
+          ok: false,
+          error: 'Exécutez d’abord supabase/schema.sql dans votre éditeur SQL Supabase.',
+        };
+      }
+      return { ok: false, error: 'Aucune sauvegarde trouvée pour ce code.' };
+    }
+    setWorkspaceCodeStorage(clean);
+    setWorkspaceCode(clean);
+    const goals = Array.isArray(remote.goals) ? remote.goals : [];
+    const txs = Array.isArray(remote.transactions) ? remote.transactions : [];
+    commitState((prev) => ({
+      ...remote,
+      transactions: txs,
+      goals: recomputeGoalsFromTransactions(goals, txs),
+      darkMode: prev.darkMode,
+    }));
+    setCloudStatus('synced');
+    return { ok: true };
+  };
+
   const addTransaction = (
     tx: Omit<Transaction, 'id'>,
-    newGoalNameIfMissing?: string
-  ) => {
+    newGoalNameIfMissing?: string,
+    incomeSplit?: IncomeSavingsSplit
+  ): ActionResult => {
+    if (tx.type === 'savings' && tx.amount > 0) {
+      const available = computeGlobalAvailableBalance(state.transactions);
+      if (tx.amount > available) {
+        return {
+          ok: false,
+          error: `Solde disponible insuffisant (${formatMoney(
+            Math.max(0, available),
+            state.currency
+          )} disponibles). Enregistrez d’abord une entrée !`,
+        };
+      }
+    }
+
+    if (tx.type === 'income' && incomeSplit && incomeSplit.savedAmount > 0) {
+      if (incomeSplit.savedAmount > tx.amount) {
+        return {
+          ok: false,
+          error: 'Le montant épargné sur cette entrée ne peut pas dépasser le montant reçu.',
+        };
+      }
+    }
+
     const txId = `tx-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
 
-    setState((prev) => {
+    commitState((prev) => {
       let nextGoals = [...prev.goals];
       let resolvedGoalId = tx.goalId;
 
-      // Ensure every savings operation belongs to a visible cagnotte so totals never diverge
       if (tx.type === 'savings') {
-        if (newGoalNameIfMissing && newGoalNameIfMissing.trim()) {
-          const cleanName = newGoalNameIfMissing.trim();
-          const existing = nextGoals.find(
-            (g) => g.name.toLowerCase() === cleanName.toLowerCase()
-          );
-          if (existing) {
-            resolvedGoalId = existing.id;
-          } else {
-            const newId = slugifyGoalName(
-              cleanName,
-              nextGoals.map((g) => g.id)
-            );
-            nextGoals.push({
-              id: newId,
-              name: cleanName,
-              targetAmount: 0,
-              currentAmount: 0,
-              color: '#0d9488',
-              icon: 'PiggyBank',
-            });
-            resolvedGoalId = newId;
-          }
-        } else if (!resolvedGoalId || !nextGoals.some((g) => g.id === resolvedGoalId)) {
-          if (nextGoals.length > 0) {
-            resolvedGoalId = nextGoals[0].id;
-          } else {
-            const defaultId = slugifyGoalName('Mon épargne', []);
-            nextGoals.push({
-              id: defaultId,
-              name: 'Mon épargne',
-              targetAmount: 0,
-              currentAmount: 0,
-              color: '#0d9488',
-              icon: 'PiggyBank',
-            });
-            resolvedGoalId = defaultId;
-          }
-        }
+        const res = resolveOrCreateGoal(
+          nextGoals,
+          tx.goalId,
+          newGoalNameIfMissing,
+          tx.category
+        );
+        nextGoals = res.nextGoals;
+        resolvedGoalId = res.resolvedGoalId;
       }
 
       const selectedGoal = nextGoals.find((g) => g.id === resolvedGoalId);
-      const newTx: Transaction = {
+      const mainTx: Transaction = {
         ...tx,
         id: txId,
         goalId: tx.type === 'savings' ? resolvedGoalId : undefined,
@@ -144,62 +423,141 @@ export function useFinanceStore() {
             : tx.title,
       };
 
-      const nextTransactions = [newTx, ...prev.transactions];
+      const addedList: Transaction[] = [mainTx];
+
+      // Automatic savings split right when declaring an income!
+      if (tx.type === 'income' && incomeSplit && incomeSplit.savedAmount > 0) {
+        const res = resolveOrCreateGoal(
+          nextGoals,
+          incomeSplit.goalId,
+          incomeSplit.newGoalName,
+          incomeSplit.savingsCategory || 'livret'
+        );
+        nextGoals = res.nextGoals;
+        const childSavingsTx: Transaction = {
+          id: `${txId}-sav`,
+          type: 'savings',
+          title: `Épargne (${res.goalName}) sur ${mainTx.title}`,
+          amount: incomeSplit.savedAmount,
+          category: incomeSplit.savingsCategory || 'livret',
+          date: mainTx.date,
+          goalId: res.resolvedGoalId,
+          parentIncomeId: txId,
+          note: `Prélevé sur : ${mainTx.title}`,
+        };
+        addedList.unshift(childSavingsTx);
+      }
+
+      const nextTransactions = [...addedList, ...prev.transactions];
       return {
         ...prev,
         transactions: nextTransactions,
         goals: recomputeGoalsFromTransactions(nextGoals, nextTransactions),
       };
     });
+
+    return { ok: true };
   };
 
-  const updateTransaction = (id: string, updates: Omit<Transaction, 'id'>) => {
-    setState((prev) => {
-      const nextTransactions = prev.transactions.map((t) =>
-        t.id === id ? { ...updates, id } : t
-      );
-      return {
-        ...prev,
-        transactions: nextTransactions,
-        goals: recomputeGoalsFromTransactions(prev.goals, nextTransactions),
-      };
-    });
-  };
+  const updateTransaction = (
+    id: string,
+    updates: Omit<Transaction, 'id'>,
+    newGoalNameIfMissing?: string,
+    incomeSplit?: IncomeSavingsSplit
+  ): ActionResult => {
+    const others = state.transactions.filter(
+      (t) => t.id !== id && t.parentIncomeId !== id
+    );
 
-  const deleteTransaction = (id: string) => {
-    setState((prev) => {
-      const nextTransactions = prev.transactions.filter((t) => t.id !== id);
-      return {
-        ...prev,
-        transactions: nextTransactions,
-        goals: recomputeGoalsFromTransactions(prev.goals, nextTransactions),
-      };
-    });
-  };
-
-  const addGoal = (goal: Omit<SavingsGoal, 'id'>, initialSource?: string) => {
-    setState((prev) => {
-      const id = slugifyGoalName(
-        goal.name,
-        prev.goals.map((g) => g.id)
-      );
-      const nextGoals = [...prev.goals, { ...goal, id, currentAmount: 0 }];
-      let nextTransactions = prev.transactions;
-
-      if (goal.currentAmount > 0) {
-        const initTx: Transaction = {
-          id: `tx-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-          type: 'savings',
-          title: `Épargne initiale — ${goal.name}`,
-          amount: goal.currentAmount,
-          category: 'projet',
-          date: new Date().toISOString().slice(0, 10),
-          goalId: id,
-          note: initialSource?.trim()
-            ? `Provenance : ${initialSource.trim()}`
-            : 'Solde initial',
+    if (updates.type === 'savings' && updates.amount > 0) {
+      const availableWithoutThis = computeGlobalAvailableBalance(others);
+      if (updates.amount > availableWithoutThis) {
+        return {
+          ok: false,
+          error: `Solde disponible insuffisant (${formatMoney(
+            Math.max(0, availableWithoutThis),
+            state.currency
+          )} disponibles).`,
         };
-        nextTransactions = [initTx, ...prev.transactions];
+      }
+    }
+
+    if (updates.type === 'savings' && updates.amount < 0 && updates.goalId) {
+      const goalSavedWithoutThis = others
+        .filter((t) => t.type === 'savings' && t.goalId === updates.goalId)
+        .reduce((s, t) => s + t.amount, 0);
+      if (Math.abs(updates.amount) > goalSavedWithoutThis) {
+        return {
+          ok: false,
+          error: `Ce retrait dépasse le montant présent dans cette épargne (${formatMoney(
+            Math.max(0, goalSavedWithoutThis),
+            state.currency
+          )}).`,
+        };
+      }
+    }
+
+    if (updates.type === 'income' && incomeSplit && incomeSplit.savedAmount > updates.amount) {
+      return {
+        ok: false,
+        error: 'Le montant épargné sur cette entrée ne peut pas dépasser le montant reçu.',
+      };
+    }
+
+    commitState((prev) => {
+      let nextGoals = [...prev.goals];
+      let resolvedGoalId = updates.goalId;
+
+      if (updates.type === 'savings') {
+        const res = resolveOrCreateGoal(
+          nextGoals,
+          updates.goalId,
+          newGoalNameIfMissing,
+          updates.category
+        );
+        nextGoals = res.nextGoals;
+        resolvedGoalId = res.resolvedGoalId;
+      }
+
+      const updatedMain: Transaction = {
+        ...updates,
+        id,
+        goalId: updates.type === 'savings' ? resolvedGoalId : undefined,
+      };
+
+      // Filter out any old child savings split belonging to this income
+      let nextTransactions = prev.transactions
+        .filter((t) => t.parentIncomeId !== id)
+        .map((t) => (t.id === id ? updatedMain : t));
+
+      if (updates.type === 'income' && incomeSplit && incomeSplit.savedAmount > 0) {
+        const existingChild = prev.transactions.find((t) => t.parentIncomeId === id);
+        const res = resolveOrCreateGoal(
+          nextGoals,
+          incomeSplit.goalId,
+          incomeSplit.newGoalName,
+          incomeSplit.savingsCategory || 'livret'
+        );
+        nextGoals = res.nextGoals;
+
+        const childSavingsTx: Transaction = {
+          id: existingChild?.id ?? `${id}-sav`,
+          type: 'savings',
+          title: `Épargne (${res.goalName}) sur ${updatedMain.title}`,
+          amount: incomeSplit.savedAmount,
+          category: incomeSplit.savingsCategory || 'livret',
+          date: updatedMain.date,
+          goalId: res.resolvedGoalId,
+          parentIncomeId: id,
+          note: `Prélevé sur : ${updatedMain.title}`,
+        };
+
+        const mainIdx = nextTransactions.findIndex((t) => t.id === id);
+        if (mainIdx >= 0) {
+          nextTransactions.splice(mainIdx, 0, childSavingsTx);
+        } else {
+          nextTransactions = [childSavingsTx, ...nextTransactions];
+        }
       }
 
       return {
@@ -208,17 +566,85 @@ export function useFinanceStore() {
         goals: recomputeGoalsFromTransactions(nextGoals, nextTransactions),
       };
     });
+
+    return { ok: true };
+  };
+
+  const deleteTransaction = (id: string) => {
+    commitState((prev) => {
+      const nextTransactions = prev.transactions.filter(
+        (t) => t.id !== id && t.parentIncomeId !== id
+      );
+      return {
+        ...prev,
+        transactions: nextTransactions,
+        goals: recomputeGoalsFromTransactions(prev.goals, nextTransactions),
+      };
+    });
+  };
+
+  const addGoal = (goal: Omit<SavingsGoal, 'id'>, initialSource?: string): ActionResult => {
+    commitState((prev) => {
+      const id = slugifyGoalName(
+        goal.name,
+        prev.goals.map((g) => g.id)
+      );
+      const nextGoals = [...prev.goals, { ...goal, id, currentAmount: 0 }];
+      let nextTransactions = [...prev.transactions];
+
+      if (goal.currentAmount > 0) {
+        const today = new Date().toISOString().slice(0, 10);
+        const available = computeGlobalAvailableBalance(prev.transactions);
+        if (goal.currentAmount > available) {
+          const shortfall = goal.currentAmount - Math.max(0, available);
+          nextTransactions = [
+            {
+              id: `tx-${Date.now()}-cap`,
+              type: 'income',
+              title: `Capital initial (${goal.name})`,
+              amount: shortfall,
+              category: 'autres_entrees',
+              date: today,
+              note: initialSource?.trim() || 'Épargne déjà détenue',
+            },
+            ...nextTransactions,
+          ];
+        }
+
+        const initTx: Transaction = {
+          id: `tx-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          type: 'savings',
+          title: `Épargne initiale — ${goal.name}`,
+          amount: goal.currentAmount,
+          category: 'projet',
+          date: today,
+          goalId: id,
+          note: initialSource?.trim()
+            ? `Provenance : ${initialSource.trim()}`
+            : 'Solde initial',
+        };
+        nextTransactions = [initTx, ...nextTransactions];
+      }
+
+      return {
+        ...prev,
+        transactions: nextTransactions,
+        goals: recomputeGoalsFromTransactions(nextGoals, nextTransactions),
+      };
+    });
+
+    return { ok: true };
   };
 
   const updateGoal = (id: string, updates: Partial<SavingsGoal>) => {
-    setState((prev) => ({
+    commitState((prev) => ({
       ...prev,
       goals: prev.goals.map((g) => (g.id === id ? { ...g, ...updates } : g)),
     }));
   };
 
   const deleteGoal = (id: string) => {
-    setState((prev) => {
+    commitState((prev) => {
       const nextGoals = prev.goals.filter((g) => g.id !== id);
       const nextTransactions = prev.transactions.filter(
         (t) => !(t.type === 'savings' && t.goalId === id)
@@ -230,7 +656,7 @@ export function useFinanceStore() {
       };
     });
     if (isSupabaseConfigured) {
-      void deleteGoalFromSupabase(id);
+      void deleteGoalFromSupabase(id, workspaceCode, userId);
     }
   };
 
@@ -238,35 +664,39 @@ export function useFinanceStore() {
     goalId: string,
     amount: number,
     source?: string
-  ) => {
+  ): ActionResult => {
     const goal = state.goals.find((g) => g.id === goalId);
-    if (!goal || amount === 0) return;
+    if (!goal || amount === 0) return { ok: false };
 
-    // Prevent withdrawing more than what is actually saved in this cagnotte
-    const effectiveAmount =
-      amount < 0 ? -Math.min(Math.abs(amount), goal.currentAmount) : amount;
-    if (effectiveAmount === 0) return;
+    if (amount > 0) {
+      return addTransaction({
+        type: 'savings',
+        title: `Épargne — ${goal.name}`,
+        amount,
+        category: 'projet',
+        date: new Date().toISOString().slice(0, 10),
+        goalId,
+        note: source?.trim() ? `Provenance : ${source.trim()}` : undefined,
+      });
+    }
 
-    addTransaction({
+    if (goal.currentAmount <= 0) {
+      return { ok: false, error: 'Cette épargne est déjà à 0.' };
+    }
+    const effectiveWithdrawal = -Math.min(Math.abs(amount), goal.currentAmount);
+    return addTransaction({
       type: 'savings',
-      title:
-        effectiveAmount > 0
-          ? `Épargne — ${goal.name}`
-          : `Retrait — ${goal.name}`,
-      amount: effectiveAmount,
+      title: `Retrait — ${goal.name}`,
+      amount: effectiveWithdrawal,
       category: 'projet',
       date: new Date().toISOString().slice(0, 10),
       goalId,
-      note: source?.trim()
-        ? effectiveAmount > 0
-          ? `Provenance : ${source.trim()}`
-          : `Motif : ${source.trim()}`
-        : undefined,
+      note: source?.trim() ? `Motif : ${source.trim()}` : undefined,
     });
   };
 
   const setBudgetLimit = (categoryId: string, monthlyLimit: number) => {
-    setState((prev) => {
+    commitState((prev) => {
       if (monthlyLimit <= 0) {
         return {
           ...prev,
@@ -284,7 +714,7 @@ export function useFinanceStore() {
   };
 
   const applyAutoBudgets = (newBudgets: { categoryId: string; monthlyLimit: number }[]) => {
-    setState((prev) => {
+    commitState((prev) => {
       const merged = [...prev.budgets];
       newBudgets
         .filter((nb) => nb.monthlyLimit > 0)
@@ -297,36 +727,80 @@ export function useFinanceStore() {
     });
   };
 
-  const setCurrency = (currency: CurrencyCode) => {
-    setState((prev) => ({ ...prev, currency }));
+  const setCurrency = (nextCurrency: CurrencyCode) => {
+    commitState((prev) => {
+      if (prev.currency === nextCurrency) return prev;
+      const from = prev.currency;
+      const convertedTransactions = prev.transactions.map((t) => ({
+        ...t,
+        amount:
+          t.amount < 0
+            ? -convertCurrencyAmount(Math.abs(t.amount), from, nextCurrency)
+            : convertCurrencyAmount(t.amount, from, nextCurrency),
+      }));
+      const convertedGoals = prev.goals.map((g) => ({
+        ...g,
+        targetAmount: convertCurrencyAmount(g.targetAmount, from, nextCurrency),
+        currentAmount: convertCurrencyAmount(g.currentAmount, from, nextCurrency),
+      }));
+      const convertedBudgets = prev.budgets.map((b) => ({
+        ...b,
+        monthlyLimit: convertCurrencyAmount(b.monthlyLimit, from, nextCurrency),
+      }));
+      return {
+        ...prev,
+        currency: nextCurrency,
+        transactions: convertedTransactions,
+        goals: recomputeGoalsFromTransactions(convertedGoals, convertedTransactions),
+        budgets: convertedBudgets,
+      };
+    });
   };
 
   const setSavingsTargetRate = (rate: number) => {
-    setState((prev) => ({
+    commitState((prev) => ({
       ...prev,
       savingsTargetRate: Math.max(5, Math.min(80, rate)),
     }));
   };
 
   const toggleDarkMode = () => {
-    setState((prev) => ({ ...prev, darkMode: !prev.darkMode }));
+    commitState((prev) => ({ ...prev, darkMode: !prev.darkMode }));
   };
 
   const resetDemoData = () => {
     const fresh = createInitialDemoState();
-    setState((prev) => ({
-      ...fresh,
-      goals: recomputeGoalsFromTransactions(fresh.goals, fresh.transactions),
-      darkMode: prev.darkMode,
-      currency: prev.currency,
-    }));
+    commitState((prev) => {
+      const targetCurrency = prev.currency;
+      const convertedTxs = fresh.transactions.map((t) => ({
+        ...t,
+        amount: convertCurrencyAmount(t.amount, 'XOF', targetCurrency),
+      }));
+      const convertedGoals = fresh.goals.map((g) => ({
+        ...g,
+        targetAmount: convertCurrencyAmount(g.targetAmount, 'XOF', targetCurrency),
+        currentAmount: convertCurrencyAmount(g.currentAmount, 'XOF', targetCurrency),
+      }));
+      const convertedBudgets = fresh.budgets.map((b) => ({
+        ...b,
+        monthlyLimit: convertCurrencyAmount(b.monthlyLimit, 'XOF', targetCurrency),
+      }));
+      return {
+        ...fresh,
+        currency: targetCurrency,
+        transactions: convertedTxs,
+        goals: recomputeGoalsFromTransactions(convertedGoals, convertedTxs),
+        budgets: convertedBudgets,
+        darkMode: prev.darkMode,
+      };
+    });
   };
 
   const clearAllData = () => {
     state.goals.forEach((g) => {
-      if (isSupabaseConfigured) void deleteGoalFromSupabase(g.id);
+      if (isSupabaseConfigured) void deleteGoalFromSupabase(g.id, workspaceCode, userId);
     });
-    setState((prev) => ({
+    commitState((prev) => ({
       ...prev,
       transactions: [],
       goals: [],
@@ -352,7 +826,7 @@ export function useFinanceStore() {
       if (!Array.isArray(parsed.transactions)) return false;
       const txs = parsed.transactions ?? [];
       const goals = Array.isArray(parsed.goals) ? parsed.goals : [];
-      setState((prev) => ({
+      commitState((prev) => ({
         transactions: txs,
         goals: recomputeGoalsFromTransactions(goals, txs),
         budgets: Array.isArray(parsed.budgets) ? parsed.budgets : prev.budgets,
@@ -371,6 +845,11 @@ export function useFinanceStore() {
 
   return {
     state,
+    workspaceCode,
+    cloudStatus,
+    hasGuestDataToImport,
+    importGuestDataIntoAccount,
+    restoreWorkspaceByCode,
     addTransaction,
     updateTransaction,
     deleteTransaction,

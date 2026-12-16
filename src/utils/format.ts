@@ -88,6 +88,34 @@ export function getLastNMonthKeys(n: number, anchorMonth?: string): string[] {
   return keys;
 }
 
+export function convertCurrencyAmount(
+  amount: number,
+  from: CurrencyCode,
+  to: CurrencyCode
+): number {
+  if (from === to) return amount;
+  const fromCfg = CURRENCIES[from] ?? CURRENCIES.XOF;
+  const toCfg = CURRENCIES[to] ?? CURRENCIES.XOF;
+  const inEur = amount / fromCfg.rateFromEUR;
+  const converted = inEur * toCfg.rateFromEUR;
+  const factor = Math.pow(10, toCfg.decimals);
+  return Math.round(converted * factor) / factor;
+}
+
+export function getDefaultDateForMonth(selectedMonth: string): string {
+  const today = new Date();
+  const todayIso = today.toISOString().slice(0, 10);
+  const currentMk = getCurrentMonthKey();
+  if (!selectedMonth || selectedMonth === 'all' || selectedMonth === currentMk) {
+    return todayIso;
+  }
+  const [y, m] = selectedMonth.split('-').map(Number);
+  if (!y || !m) return todayIso;
+  const daysInTargetMonth = new Date(y, m, 0).getDate();
+  const day = Math.min(today.getDate(), daysInTargetMonth);
+  return `${y}-${String(m).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+}
+
 export function exportTransactionsToCSV(transactions: Transaction[]): void {
   const headers = ['Date', 'Type', 'Titre', 'Catégorie', 'Montant', 'Note'];
   const typeLabels = {
@@ -110,7 +138,7 @@ export function exportTransactionsToCSV(transactions: Transaction[]): void {
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
-  link.download = `clairbudget-operations-${new Date().toISOString().slice(0, 10)}.csv`;
+  link.download = `moncoffre-operations-${new Date().toISOString().slice(0, 10)}.csv`;
   link.click();
   URL.revokeObjectURL(url);
 }

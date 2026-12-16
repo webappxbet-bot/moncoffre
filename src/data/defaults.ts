@@ -1,39 +1,39 @@
 import type { CategoryMeta, CurrencyConfig, FinanceState } from '../types/finance';
 
 export const CURRENCIES: Record<string, CurrencyConfig> = {
-  XOF: { code: 'XOF', symbol: 'FCFA', label: 'Franc CFA (XOF / FCFA)', locale: 'fr-FR', decimals: 0 },
-  XAF: { code: 'XAF', symbol: 'FCFA', label: 'Franc CFA (XAF / FCFA)', locale: 'fr-FR', decimals: 0 },
-  EUR: { code: 'EUR', symbol: '€', label: 'Euro (€)', locale: 'fr-FR', decimals: 2 },
-  USD: { code: 'USD', symbol: '$', label: 'Dollar ($)', locale: 'fr-FR', decimals: 2 },
-  CHF: { code: 'CHF', symbol: 'CHF', label: 'Franc suisse (CHF)', locale: 'fr-CH', decimals: 2 },
-  CAD: { code: 'CAD', symbol: '$ CA', label: 'Dollar canadien ($ CA)', locale: 'fr-CA', decimals: 2 },
-  MAD: { code: 'MAD', symbol: 'DH', label: 'Dirham (DH)', locale: 'fr-FR', decimals: 2 },
+  XOF: { code: 'XOF', symbol: 'FCFA', label: 'Franc CFA (XOF / FCFA)', locale: 'fr-FR', decimals: 0, rateFromEUR: 655.957 },
+  XAF: { code: 'XAF', symbol: 'FCFA', label: 'Franc CFA (XAF / FCFA)', locale: 'fr-FR', decimals: 0, rateFromEUR: 655.957 },
+  EUR: { code: 'EUR', symbol: '€', label: 'Euro (€)', locale: 'fr-FR', decimals: 2, rateFromEUR: 1 },
+  USD: { code: 'USD', symbol: '$', label: 'Dollar ($)', locale: 'fr-FR', decimals: 2, rateFromEUR: 1.08 },
+  CHF: { code: 'CHF', symbol: 'CHF', label: 'Franc suisse (CHF)', locale: 'fr-CH', decimals: 2, rateFromEUR: 0.95 },
+  CAD: { code: 'CAD', symbol: '$ CA', label: 'Dollar canadien ($ CA)', locale: 'fr-CA', decimals: 2, rateFromEUR: 1.5 },
+  MAD: { code: 'MAD', symbol: 'DH', label: 'Dirham (DH)', locale: 'fr-FR', decimals: 2, rateFromEUR: 10.8 },
 };
 
 export const CATEGORIES: CategoryMeta[] = [
-  // Entrées (Income)
-  { id: 'salaire', label: 'Salaire / Revenu', type: 'income', color: '#059669', icon: 'Briefcase' },
-  { id: 'freelance', label: 'Activité / Extra', type: 'income', color: '#0d9488', icon: 'Laptop' },
-  { id: 'primes', label: 'Primes & Cadeaux', type: 'income', color: '#10b981', icon: 'Award' },
-  { id: 'investissements', label: 'Intérêts & Gains', type: 'income', color: '#0284c7', icon: 'TrendingUp' },
-  { id: 'remboursement', label: 'Remboursements', type: 'income', color: '#14b8a6', icon: 'RotateCcw' },
+  // Entrées (Income) — Émeraude & Cyan
+  { id: 'salaire', label: 'Salaire / Revenu', type: 'income', color: '#10b981', icon: 'Briefcase' },
+  { id: 'freelance', label: 'Activité / Extra', type: 'income', color: '#059669', icon: 'Laptop' },
+  { id: 'primes', label: 'Primes & Cadeaux', type: 'income', color: '#14b8a6', icon: 'Award' },
+  { id: 'investissements', label: 'Intérêts & Gains', type: 'income', color: '#0ea5e9', icon: 'TrendingUp' },
+  { id: 'remboursement', label: 'Remboursements', type: 'income', color: '#22c55e', icon: 'RotateCcw' },
   { id: 'autres_entrees', label: 'Autres entrées', type: 'income', color: '#64748b', icon: 'PlusCircle' },
 
-  // Dépenses (Expenses)
-  { id: 'logement', label: 'Logement & Charges', type: 'expense', color: '#0284c7', icon: 'Home' },
+  // Dépenses (Expenses) — Palette harmonieuse vive
+  { id: 'logement', label: 'Logement & Charges', type: 'expense', color: '#6366f1', icon: 'Home' },
   { id: 'alimentation', label: 'Alimentation & Marché', type: 'expense', color: '#f59e0b', icon: 'ShoppingCart' },
-  { id: 'transport', label: 'Transport & Carburant', type: 'expense', color: '#0d9488', icon: 'Car' },
+  { id: 'transport', label: 'Transport & Carburant', type: 'expense', color: '#0ea5e9', icon: 'Car' },
   { id: 'sante', label: 'Santé & Pharmacie', type: 'expense', color: '#f43f5e', icon: 'HeartPulse' },
-  { id: 'loisirs', label: 'Loisirs & Sorties', type: 'expense', color: '#8b5cf6', icon: 'Sparkles' },
+  { id: 'loisirs', label: 'Loisirs & Sorties', type: 'expense', color: '#a855f7', icon: 'Sparkles' },
   { id: 'abonnements', label: 'Internet, Mobile & Factures', type: 'expense', color: '#3b82f6', icon: 'Wifi' },
-  { id: 'shopping', label: 'Achats & Maison', type: 'expense', color: '#ea580c', icon: 'ShoppingBag' },
+  { id: 'shopping', label: 'Achats & Maison', type: 'expense', color: '#f97316', icon: 'ShoppingBag' },
   { id: 'autres_depenses', label: 'Autres dépenses', type: 'expense', color: '#64748b', icon: 'MoreHorizontal' },
 
-  // Épargne (Savings)
-  { id: 'livret', label: 'Épargne libre / Tontine', type: 'savings', color: '#0f766e', icon: 'PiggyBank' },
-  { id: 'urgence', label: 'Fonds d’urgence', type: 'savings', color: '#0369a1', icon: 'ShieldCheck' },
-  { id: 'projet', label: 'Épargne Projet', type: 'savings', color: '#d97706', icon: 'Target' },
-  { id: 'placement', label: 'Investissement', type: 'savings', color: '#059669', icon: 'LineChart' },
+  // Épargne (Savings) — Indigo & Turquoise
+  { id: 'livret', label: 'Épargne libre / Tontine', type: 'savings', color: '#4f46e5', icon: 'PiggyBank' },
+  { id: 'urgence', label: 'Fonds d’urgence', type: 'savings', color: '#0d9488', icon: 'ShieldCheck' },
+  { id: 'projet', label: 'Épargne Projet', type: 'savings', color: '#7c3aed', icon: 'Target' },
+  { id: 'placement', label: 'Investissement', type: 'savings', color: '#0284c7', icon: 'LineChart' },
 ];
 
 export function getCategoryMeta(categoryId: string): CategoryMeta {
@@ -61,7 +61,7 @@ export function createEmptyInitialState(): FinanceState {
   return {
     currency: 'XOF',
     savingsTargetRate: 20,
-    darkMode: false,
+    darkMode: true,
     goals: [],
     budgets: [],
     transactions: [],
@@ -72,7 +72,7 @@ export function createInitialDemoState(): FinanceState {
   return {
     currency: 'XOF',
     savingsTargetRate: 20,
-    darkMode: false,
+    darkMode: true,
     goals: [
       {
         id: 'goal-urgence',
@@ -80,7 +80,7 @@ export function createInitialDemoState(): FinanceState {
         targetAmount: 300000,
         currentAmount: 120000,
         deadline: makeDate(-6, 15),
-        color: '#0d9488',
+        color: '#4f46e5',
         icon: 'ShieldCheck',
       },
       {
@@ -89,7 +89,7 @@ export function createInitialDemoState(): FinanceState {
         targetAmount: 150000,
         currentAmount: 65000,
         deadline: makeDate(-4, 1),
-        color: '#0284c7',
+        color: '#0ea5e9',
         icon: 'Laptop',
       },
       {
@@ -98,7 +98,7 @@ export function createInitialDemoState(): FinanceState {
         targetAmount: 100000,
         currentAmount: 40000,
         deadline: makeDate(-3, 20),
-        color: '#f59e0b',
+        color: '#10b981',
         icon: 'Target',
       },
     ],
