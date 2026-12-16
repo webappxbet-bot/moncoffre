@@ -2,8 +2,6 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   Check,
   CheckCircle2,
-  Copy,
-  Eye,
   EyeOff,
   Lock,
   RefreshCw,
@@ -29,7 +27,6 @@ import {
   slugifyGoalName,
   type SharedGoalPayload,
 } from '../utils/share';
-import { ConfirmModal } from './ConfirmModal';
 
 interface SurveyRunnerProps {
   survey: SavingsSurvey;
@@ -51,9 +48,7 @@ export function SurveyRunner({ survey }: SurveyRunnerProps) {
 
   const [createdGoal, setCreatedGoal] = useState<SavingsGoal | null>(null);
   const [liveGoalData, setLiveGoalData] = useState<SharedGoalPayload | null>(null);
-  const [showInlineTracker, setShowInlineTracker] = useState(false);
   const [sentFeedback, setSentFeedback] = useState(false);
-  const [confirmChoice, setConfirmChoice] = useState<'show' | 'send' | null>(null);
 
   const symbol = CURRENCIES[survey.currency]?.symbol ?? 'FCFA';
 
@@ -81,7 +76,7 @@ export function SurveyRunner({ survey }: SurveyRunnerProps) {
   }, []);
 
   useEffect(() => {
-    if (!showInlineTracker || !createdGoal) return;
+    if (!createdGoal) return;
     void refreshLiveGoal(createdGoal.id);
     if (!supabase) return;
     const channel = supabase
@@ -102,7 +97,7 @@ export function SurveyRunner({ survey }: SurveyRunnerProps) {
     return () => {
       if (supabase) void supabase.removeChannel(channel);
     };
-  }, [showInlineTracker, createdGoal, refreshLiveGoal]);
+  }, [createdGoal, refreshLiveGoal]);
 
   if (survey.hidden) {
     return (
@@ -203,29 +198,23 @@ export function SurveyRunner({ survey }: SurveyRunnerProps) {
     }
   };
 
-  const handleConfirmChoice = async () => {
+  const handleShareCreatedGoal = async () => {
     if (!createdGoal) return;
-    if (confirmChoice === 'show') {
-      setShowInlineTracker(true);
-      return;
-    }
-    if (confirmChoice === 'send') {
-      const goalUrl = buildSharedGoalUrl(createdGoal, survey.currency);
-      try {
-        if (navigator.share) {
-          await navigator.share({
-            title: createdGoal.name,
-            text: `Suivi de mon objectif d’épargne « ${createdGoal.name} »`,
-            url: goalUrl,
-          });
-        } else {
-          await navigator.clipboard.writeText(goalUrl);
-        }
-        setSentFeedback(true);
-        setTimeout(() => setSentFeedback(false), 4000);
-      } catch {
-        window.prompt('Lien de votre épargne à envoyer :', goalUrl);
+    const goalUrl = buildSharedGoalUrl(createdGoal, survey.currency);
+    try {
+      if (navigator.share) {
+        await navigator.share({
+          title: createdGoal.name,
+          text: `Suivi de mon objectif d’épargne « ${createdGoal.name} »`,
+          url: goalUrl,
+        });
+      } else {
+        await navigator.clipboard.writeText(goalUrl);
       }
+      setSentFeedback(true);
+      setTimeout(() => setSentFeedback(false), 3500);
+    } catch {
+      window.prompt('Lien de votre épargne à envoyer :', goalUrl);
     }
   };
 
@@ -239,43 +228,12 @@ export function SurveyRunner({ survey }: SurveyRunnerProps) {
           <h3 className="text-lg font-extrabold text-zinc-900 dark:text-white">
             Épargne créée avec succès !
           </h3>
-          <p className="text-sm text-zinc-600 dark:text-zinc-300">
-            Objectif <strong>{createdGoal.name}</strong> • Montant cible :{' '}
-            <strong className="text-emerald-600 dark:text-emerald-400 tabular-nums">
-              {formatMoney(createdGoal.targetAmount, survey.currency)}
-            </strong>
+          <p className="text-xs text-zinc-500 dark:text-zinc-400">
+            Ajoutée dans la liste des épargnes partagées.
           </p>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-          <button
-            type="button"
-            onClick={() => setConfirmChoice('show')}
-            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold transition-colors cursor-pointer"
-          >
-            <Eye className="w-4 h-4" />
-            Afficher sur cette page
-          </button>
-          <button
-            type="button"
-            onClick={() => setConfirmChoice('send')}
-            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-dark-gold bg-dark-gold-hover text-xs font-extrabold transition-colors cursor-pointer"
-          >
-            {sentFeedback ? (
-              <>
-                <Check className="w-4 h-4 text-emerald-400" />
-                Lien prêt / copié !
-              </>
-            ) : (
-              <>
-                <Send className="w-4 h-4" />
-                Envoyer l’épargne
-              </>
-            )}
-          </button>
-        </div>
-
-        {showInlineTracker && liveGoalData && (
+        {liveGoalData && (
           <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/5 p-4 space-y-3">
             <div className="flex items-center justify-between gap-2">
               <div>
@@ -329,38 +287,24 @@ export function SurveyRunner({ survey }: SurveyRunnerProps) {
               </span>
               <button
                 type="button"
-                onClick={async () => {
-                  await navigator.clipboard.writeText(
-                    buildSharedGoalUrl(createdGoal, survey.currency)
-                  );
-                  setSentFeedback(true);
-                  setTimeout(() => setSentFeedback(false), 2500);
-                }}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-zinc-200 dark:bg-zinc-800 text-[11px] font-bold cursor-pointer shrink-0"
+                onClick={() => void handleShareCreatedGoal()}
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-dark-gold text-[11px] font-bold cursor-pointer shrink-0"
               >
-                <Copy className="w-3 h-3" />
-                Copier
+                {sentFeedback ? (
+                  <>
+                    <Check className="w-3 h-3 text-emerald-400" />
+                    Copié
+                  </>
+                ) : (
+                  <>
+                    <Send className="w-3 h-3" />
+                    Envoyer
+                  </>
+                )}
               </button>
             </div>
           </div>
         )}
-
-        <ConfirmModal
-          isOpen={Boolean(confirmChoice)}
-          title={
-            confirmChoice === 'show'
-              ? 'Afficher l’épargne sur cette page ?'
-              : 'Envoyer cette épargne ?'
-          }
-          message={
-            confirmChoice === 'show'
-              ? 'Voulez-vous afficher le suivi en direct de cette épargne sur la même page ?'
-              : 'Voulez-vous préparer et partager le lien de suivi de cette épargne ?'
-          }
-          confirmLabel="Confirmer"
-          onConfirm={() => void handleConfirmChoice()}
-          onCancel={() => setConfirmChoice(null)}
-        />
       </div>
     );
   }
