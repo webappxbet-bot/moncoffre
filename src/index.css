@@ -8,16 +8,16 @@
     scroll-behavior: smooth;
   }
 
-  /* Palette 1 Light Mode (#D1D0D0 base, #5C4E4E & #000000 accents) */
+  /* Light Mode: Pure Crisp White & Black */
   body {
-    background-color: #d1d0d0;
-    color: #000000;
+    background-color: #f7f7f7;
+    color: #0a0a0a;
   }
 
-  /* Palette 1 Dark Mode (#000000 base, #5C4E4E & #988686 surfaces) */
+  /* Dark Mode: Pure Pitch Black & White */
   .dark body {
-    background-color: #000000;
-    color: #f3f2f2;
+    background-color: #09090b;
+    color: #ffffff;
   }
 }
 
@@ -25,54 +25,62 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Signature Palette 1 Primary (#000000 -> #5C4E4E) */
+/* Primary Action (Black in light mode, White in dark mode) */
 .bg-dark-gold {
-  background: linear-gradient(135deg, #000000 0%, #5c4e4e 100%);
+  background-color: #0a0a0a;
   color: #ffffff;
+}
+.dark .bg-dark-gold {
+  background-color: #ffffff;
+  color: #0a0a0a;
 }
 
 .bg-dark-gold-hover:hover {
-  background: linear-gradient(135deg, #1a1616 0%, #6e5e5e 100%);
+  background-color: #262626;
+}
+.dark .bg-dark-gold-hover:hover {
+  background-color: #e5e5e5;
 }
 
+/* Savings Highlight Card (Rich Green) */
 .bg-savings-gradient {
-  background: linear-gradient(135deg, #000000 0%, #5c4e4e 65%, #988686 125%);
+  background: linear-gradient(135deg, #15803d 0%, #16a34a 100%);
   color: #ffffff;
 }
 
-/* Palette 1 Surfaces */
+/* Pure Black & White Surfaces */
 .surface-canvas {
-  background-color: #d1d0d0;
+  background-color: #f7f7f7;
 }
 .dark .surface-canvas {
-  background-color: #000000;
+  background-color: #09090b;
 }
 
 .surface-panel {
-  background-color: #e6e5e5;
-  border-color: #988686;
+  background-color: #ffffff;
+  border-color: #e5e5e5;
 }
 .dark .surface-panel {
-  background-color: #161313;
-  border-color: #5c4e4e;
+  background-color: #121214;
+  border-color: #27272a;
 }
 
 .surface-sidebar {
-  background-color: #dcdada;
-  border-color: #988686;
+  background-color: #ffffff;
+  border-color: #e5e5e5;
 }
 .dark .surface-sidebar {
-  background-color: #0e0c0c;
-  border-color: #5c4e4e;
+  background-color: #0c0c0e;
+  border-color: #27272a;
 }
 
 .surface-input {
-  background-color: #f2f1f1;
-  border-color: #988686;
+  background-color: #fafafa;
+  border-color: #d4d4d8;
 }
 .dark .surface-input {
-  background-color: #241f1f;
-  border-color: #5c4e4e;
+  background-color: #18181b;
+  border-color: #3f3f46;
 }
 
 ::-webkit-scrollbar {
@@ -85,10 +93,10 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(92, 78, 78, 0.5);
+  background: rgba(113, 113, 122, 0.35);
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(152, 134, 134, 0.8);
+  background: rgba(113, 113, 122, 0.65);
 }

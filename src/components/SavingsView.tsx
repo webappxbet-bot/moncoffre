@@ -29,7 +29,7 @@ interface SavingsViewProps {
   onDeleteTransaction: (id: string) => void;
 }
 
-const GOAL_COLORS = ['#000000', '#5c4e4e', '#988686', '#3b3232', '#786767', '#b0a2a2'];
+const GOAL_COLORS = ['#16a34a', '#0a0a0a', '#dc2626', '#15803d', '#52525b', '#b91c1c'];
 const GOAL_ICONS = ['PiggyBank', 'ShieldCheck', 'Plane', 'Laptop', 'Home', 'Car', 'Target'];
 
 export function SavingsView({
@@ -158,7 +158,7 @@ export function SavingsView({
         <button
           type="button"
           onClick={() => setShowNewGoal((v) => !v)}
-          className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-extrabold bg-dark-gold bg-dark-gold-hover text-white shadow-sm transition-colors cursor-pointer"
+          className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-extrabold bg-dark-gold bg-dark-gold-hover shadow-sm transition-colors cursor-pointer"
         >
           <Plus className="w-4 h-4" />
           Nouvelle épargne
@@ -322,7 +322,7 @@ export function SavingsView({
               </button>
               <button
                 type="submit"
-                className="px-4 py-2 rounded-xl text-xs font-extrabold bg-dark-gold bg-dark-gold-hover text-white cursor-pointer"
+                className="px-4 py-2 rounded-xl text-xs font-extrabold bg-dark-gold bg-dark-gold-hover cursor-pointer"
               >
                 Créer l’épargne
               </button>
@@ -537,7 +537,7 @@ export function SavingsView({
                     <button
                       type="button"
                       onClick={() => handleQuickContribute(goal.id, 1)}
-                      className="px-3 py-1.5 rounded-xl text-xs font-extrabold bg-dark-gold bg-dark-gold-hover text-white transition-colors cursor-pointer"
+                      className="px-3 py-1.5 rounded-xl text-xs font-extrabold bg-emerald-600 hover:bg-emerald-700 text-white transition-colors cursor-pointer"
                     >
                       + Épargner
                     </button>

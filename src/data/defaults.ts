@@ -11,29 +11,29 @@ export const CURRENCIES: Record<string, CurrencyConfig> = {
 };
 
 export const CATEGORIES: CategoryMeta[] = [
-  // Entrées (Income) — #000000 & #5C4E4E
-  { id: 'salaire', label: 'Salaire / Revenu', type: 'income', color: '#000000', icon: 'Briefcase' },
-  { id: 'freelance', label: 'Activité / Extra', type: 'income', color: '#5c4e4e', icon: 'Laptop' },
-  { id: 'primes', label: 'Primes & Cadeaux', type: 'income', color: '#786767', icon: 'Award' },
-  { id: 'investissements', label: 'Intérêts & Gains', type: 'income', color: '#988686', icon: 'TrendingUp' },
-  { id: 'remboursement', label: 'Remboursements', type: 'income', color: '#3b3232', icon: 'RotateCcw' },
-  { id: 'autres_entrees', label: 'Autres entrées', type: 'income', color: '#847474', icon: 'PlusCircle' },
+  // Entrées (Income) — Vert
+  { id: 'salaire', label: 'Salaire / Revenu', type: 'income', color: '#16a34a', icon: 'Briefcase' },
+  { id: 'freelance', label: 'Activité / Extra', type: 'income', color: '#15803d', icon: 'Laptop' },
+  { id: 'primes', label: 'Primes & Cadeaux', type: 'income', color: '#22c55e', icon: 'Award' },
+  { id: 'investissements', label: 'Intérêts & Gains', type: 'income', color: '#166534', icon: 'TrendingUp' },
+  { id: 'remboursement', label: 'Remboursements', type: 'income', color: '#4ade80', icon: 'RotateCcw' },
+  { id: 'autres_entrees', label: 'Autres entrées', type: 'income', color: '#52525b', icon: 'PlusCircle' },
 
-  // Dépenses (Expenses) — Nuances #5C4E4E, #988686 & #D1D0D0
-  { id: 'logement', label: 'Logement & Charges', type: 'expense', color: '#5c4e4e', icon: 'Home' },
-  { id: 'alimentation', label: 'Alimentation & Marché', type: 'expense', color: '#988686', icon: 'ShoppingCart' },
-  { id: 'transport', label: 'Transport & Carburant', type: 'expense', color: '#3b3232', icon: 'Car' },
-  { id: 'sante', label: 'Santé & Pharmacie', type: 'expense', color: '#756464', icon: 'HeartPulse' },
-  { id: 'loisirs', label: 'Loisirs & Sorties', type: 'expense', color: '#b0a2a2', icon: 'Sparkles' },
-  { id: 'abonnements', label: 'Internet, Mobile & Factures', type: 'expense', color: '#473c3c', icon: 'Wifi' },
-  { id: 'shopping', label: 'Achats & Maison', type: 'expense', color: '#877676', icon: 'ShoppingBag' },
-  { id: 'autres_depenses', label: 'Autres dépenses', type: 'expense', color: '#6b5c5c', icon: 'MoreHorizontal' },
+  // Dépenses (Expenses) — Rouge & Noir
+  { id: 'logement', label: 'Logement & Charges', type: 'expense', color: '#dc2626', icon: 'Home' },
+  { id: 'alimentation', label: 'Alimentation & Marché', type: 'expense', color: '#ef4444', icon: 'ShoppingCart' },
+  { id: 'transport', label: 'Transport & Carburant', type: 'expense', color: '#0a0a0a', icon: 'Car' },
+  { id: 'sante', label: 'Santé & Pharmacie', type: 'expense', color: '#b91c1c', icon: 'HeartPulse' },
+  { id: 'loisirs', label: 'Loisirs & Sorties', type: 'expense', color: '#f87171', icon: 'Sparkles' },
+  { id: 'abonnements', label: 'Internet, Mobile & Factures', type: 'expense', color: '#3f3f46', icon: 'Wifi' },
+  { id: 'shopping', label: 'Achats & Maison', type: 'expense', color: '#991b1b', icon: 'ShoppingBag' },
+  { id: 'autres_depenses', label: 'Autres dépenses', type: 'expense', color: '#71717a', icon: 'MoreHorizontal' },
 
-  // Épargne (Savings) — #000000 & #5C4E4E
-  { id: 'livret', label: 'Épargne libre / Tontine', type: 'savings', color: '#000000', icon: 'PiggyBank' },
-  { id: 'urgence', label: 'Fonds d’urgence', type: 'savings', color: '#5c4e4e', icon: 'ShieldCheck' },
-  { id: 'projet', label: 'Épargne Projet', type: 'savings', color: '#988686', icon: 'Target' },
-  { id: 'placement', label: 'Investissement', type: 'savings', color: '#3b3232', icon: 'LineChart' },
+  // Épargne (Savings) — Vert & Noir
+  { id: 'livret', label: 'Épargne libre / Tontine', type: 'savings', color: '#16a34a', icon: 'PiggyBank' },
+  { id: 'urgence', label: 'Fonds d’urgence', type: 'savings', color: '#15803d', icon: 'ShieldCheck' },
+  { id: 'projet', label: 'Épargne Projet', type: 'savings', color: '#0a0a0a', icon: 'Target' },
+  { id: 'placement', label: 'Investissement', type: 'savings', color: '#22c55e', icon: 'LineChart' },
 ];
 
 export function getCategoryMeta(categoryId: string): CategoryMeta {
@@ -80,7 +80,7 @@ export function createInitialDemoState(): FinanceState {
         targetAmount: 300000,
         currentAmount: 120000,
         deadline: makeDate(-6, 15),
-        color: '#000000',
+        color: '#16a34a',
         icon: 'ShieldCheck',
       },
       {
@@ -89,7 +89,7 @@ export function createInitialDemoState(): FinanceState {
         targetAmount: 150000,
         currentAmount: 65000,
         deadline: makeDate(-4, 1),
-        color: '#5c4e4e',
+        color: '#0a0a0a',
         icon: 'Laptop',
       },
       {
@@ -98,7 +98,7 @@ export function createInitialDemoState(): FinanceState {
         targetAmount: 100000,
         currentAmount: 40000,
         deadline: makeDate(-3, 20),
-        color: '#988686',
+        color: '#dc2626',
         icon: 'Target',
       },
     ],

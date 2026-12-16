@@ -255,8 +255,8 @@ export function TransactionModal({
               }}
               className={`flex items-center justify-center gap-2 py-2.5 px-3 rounded-lg text-sm font-bold transition-all cursor-pointer ${
                 type === 'income'
-                  ? 'bg-black dark:bg-[#988686] text-white dark:text-black shadow-sm'
-                  : 'text-[#5c4e4e] dark:text-[#988686] hover:text-black dark:hover:text-white'
+                  ? 'bg-emerald-600 text-white shadow-sm'
+                  : 'text-zinc-600 dark:text-zinc-400 hover:text-black dark:hover:text-white'
               }`}
             >
               <ArrowDownLeft className="w-4 h-4" />
@@ -270,8 +270,8 @@ export function TransactionModal({
               }}
               className={`flex items-center justify-center gap-2 py-2.5 px-3 rounded-lg text-sm font-bold transition-all cursor-pointer ${
                 type === 'expense'
-                  ? 'bg-[#5c4e4e] text-white shadow-sm'
-                  : 'text-[#5c4e4e] dark:text-[#988686] hover:text-black dark:hover:text-white'
+                  ? 'bg-red-600 text-white shadow-sm'
+                  : 'text-zinc-600 dark:text-zinc-400 hover:text-black dark:hover:text-white'
               }`}
             >
               <ArrowUpRight className="w-4 h-4" />
@@ -282,8 +282,8 @@ export function TransactionModal({
               onClick={() => setType('savings')}
               className={`flex items-center justify-center gap-2 py-2.5 px-3 rounded-lg text-sm font-bold transition-all cursor-pointer ${
                 type === 'savings'
-                  ? 'bg-[#988686] text-black shadow-sm'
-                  : 'text-[#5c4e4e] dark:text-[#988686] hover:text-black dark:hover:text-white'
+                  ? 'bg-black dark:bg-white text-white dark:text-black shadow-sm'
+                  : 'text-zinc-600 dark:text-zinc-400 hover:text-black dark:hover:text-white'
               }`}
             >
               <PiggyBank className="w-4 h-4" />
@@ -384,10 +384,10 @@ export function TransactionModal({
 
           {/* Income Split Section: Épargné dessus vs Gardé + Choisir ou créer une épargne */}
           {type === 'income' && (
-            <div className="rounded-xl bg-[#988686]/15 dark:bg-[#5c4e4e]/25 border border-[#988686]/50 dark:border-[#5c4e4e] p-3.5 space-y-3">
+            <div className="rounded-xl bg-emerald-50/70 dark:bg-emerald-950/25 border border-emerald-200 dark:border-emerald-500/30 p-3.5 space-y-3">
               <div className="flex items-center justify-between">
-                <span className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-black dark:text-[#d1d0d0]">
-                  <Split className="w-3.5 h-3.5 text-[#5c4e4e] dark:text-[#988686]" />
+                <span className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
+                  <Split className="w-3.5 h-3.5" />
                   Épargné dessus & Gardé
                 </span>
                 <div className="flex items-center gap-1">
@@ -402,7 +402,7 @@ export function TransactionModal({
                             : String(Math.round((parsedTotal * pct) / 100))
                         )
                       }
-                      className="px-2 py-0.5 rounded text-[11px] font-bold surface-input border hover:bg-[#5c4e4e] hover:text-white text-black dark:text-white cursor-pointer"
+                      className="px-2 py-0.5 rounded text-[11px] font-bold surface-input border hover:bg-emerald-600 hover:text-white text-black dark:text-white cursor-pointer"
                     >
                       {pct}%
                     </button>

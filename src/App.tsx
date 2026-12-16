@@ -196,14 +196,14 @@ export function App() {
         <div className="space-y-6">
           {/* Brand */}
           <div className="flex items-center gap-3 px-2">
-            <div className="w-10 h-10 rounded-xl bg-dark-gold flex items-center justify-center shadow-md shadow-black/25">
-              <Wallet className="w-5 h-5 text-white" />
+            <div className="w-10 h-10 rounded-xl bg-dark-gold flex items-center justify-center shadow-md">
+              <Wallet className="w-5 h-5" />
             </div>
             <div>
               <span className="text-lg font-extrabold tracking-tight text-black dark:text-white block leading-none">
                 MonCoffre
               </span>
-              <span className="text-[11px] font-bold text-[#5c4e4e] dark:text-[#988686]">
+              <span className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400">
                 Finances & Épargne
               </span>
             </div>
@@ -213,13 +213,13 @@ export function App() {
           <button
             type="button"
             onClick={() => openQuickAdd('expense')}
-            className="w-full flex items-center justify-between px-4 py-3 rounded-xl bg-dark-gold bg-dark-gold-hover text-white text-sm font-extrabold shadow-md shadow-black/25 transition-all cursor-pointer"
+            className="w-full flex items-center justify-between px-4 py-3 rounded-xl bg-dark-gold bg-dark-gold-hover text-sm font-extrabold shadow-md transition-all cursor-pointer"
           >
             <span className="flex items-center gap-2">
               <Plus className="w-4 h-4" />
               Nouvelle opération
             </span>
-            <kbd className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-white/15 text-white">
+            <kbd className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-white/20 dark:bg-black/15">
               N
             </kbd>
           </button>
@@ -236,8 +236,8 @@ export function App() {
                   onClick={() => setActiveTab(item.id)}
                   className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-colors cursor-pointer ${
                     active
-                      ? 'bg-[#5c4e4e] text-white dark:bg-[#5c4e4e] dark:text-white border border-[#988686]/50'
-                      : 'text-[#5c4e4e] dark:text-[#988686] hover:bg-black/5 dark:hover:bg-white/5 hover:text-black dark:hover:text-white'
+                      ? 'bg-black text-white dark:bg-white dark:text-black'
+                      : 'text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-900 hover:text-black dark:hover:text-white'
                   }`}
                 >
                   <Icon className="w-4 h-4" />
@@ -368,11 +368,11 @@ export function App() {
       {/* Main Content Area */}
       <div className="flex-1 lg:pl-64 flex flex-col min-h-screen pb-20 lg:pb-0">
         {/* Top Bar */}
-        <header className="sticky top-0 z-30 bg-[#d1d0d0]/90 dark:bg-black/90 backdrop-blur-md border-b border-[#988686] dark:border-[#5c4e4e] px-4 sm:px-6 lg:px-8 py-3">
+        <header className="sticky top-0 z-30 bg-[#f7f7f7]/90 dark:bg-[#09090b]/90 backdrop-blur-md border-b border-zinc-200 dark:border-zinc-800 px-4 sm:px-6 lg:px-8 py-3">
           <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
             {/* Mobile Brand */}
             <div className="flex lg:hidden items-center gap-2.5">
-              <div className="w-8 h-8 rounded-lg bg-dark-gold flex items-center justify-center text-white">
+              <div className="w-8 h-8 rounded-lg bg-dark-gold flex items-center justify-center">
                 <Wallet className="w-4 h-4" />
               </div>
               <span className="text-base font-extrabold tracking-tight text-black dark:text-white">
@@ -419,8 +419,8 @@ export function App() {
                 }
                 className={`ml-1 px-2.5 py-1 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
                   selectedMonth === 'all'
-                    ? 'bg-dark-gold text-white'
-                    : 'text-[#5c4e4e] dark:text-[#988686] hover:bg-black/5 dark:hover:bg-white/5'
+                    ? 'bg-dark-gold'
+                    : 'text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800'
                 }`}
               >
                 Tout
@@ -461,7 +461,7 @@ export function App() {
                 <button
                   type="button"
                   onClick={() => openAuth('signup')}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-[#5c4e4e] bg-[#5c4e4e]/15 hover:bg-[#5c4e4e]/25 text-black dark:text-[#d1d0d0] text-xs font-bold transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-black dark:text-white text-xs font-bold transition-colors cursor-pointer"
                 >
                   <UserPlus className="w-3.5 h-3.5" />
                   <span>Compte</span>
@@ -498,7 +498,7 @@ export function App() {
                       clearAllData();
                     }
                   }}
-                  className="inline-flex items-center gap-1 px-2.5 py-2 rounded-xl border border-[#5c4e4e] bg-[#5c4e4e]/15 text-[#5c4e4e] dark:text-[#d1d0d0] hover:bg-[#5c4e4e] hover:text-white text-xs font-bold transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1 px-2.5 py-2 rounded-xl border border-red-300 dark:border-red-500/40 bg-red-50 dark:bg-red-500/10 text-red-600 dark:text-red-400 hover:bg-red-600 hover:text-white text-xs font-bold transition-colors cursor-pointer"
                   title="Tout effacer et remettre à 0"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
@@ -509,7 +509,7 @@ export function App() {
               <button
                 type="button"
                 onClick={() => openQuickAdd('expense')}
-                className="lg:hidden inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-dark-gold text-white text-xs font-extrabold shadow-sm cursor-pointer"
+                className="lg:hidden inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-dark-gold text-xs font-extrabold shadow-sm cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
                 Ajouter
@@ -641,7 +641,7 @@ export function App() {
       </div>
 
       {/* Mobile Bottom Navigation */}
-      <nav className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-[#dcdada]/95 dark:bg-[#0e0c0c]/95 backdrop-blur-md border-t border-[#988686] dark:border-[#5c4e4e] px-1.5 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] grid grid-cols-5 gap-1">
+      <nav className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 dark:bg-[#0c0c0e]/95 backdrop-blur-md border-t border-zinc-200 dark:border-zinc-800 px-1.5 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] grid grid-cols-5 gap-1">
         {navItems.map((item) => {
           const Icon = item.icon;
           const active = activeTab === item.id;
@@ -652,8 +652,8 @@ export function App() {
               onClick={() => setActiveTab(item.id)}
               className={`flex flex-col items-center justify-center py-1.5 px-1 rounded-xl text-[11px] font-bold transition-colors cursor-pointer truncate ${
                 active
-                  ? 'text-white bg-[#5c4e4e]'
-                  : 'text-[#5c4e4e] dark:text-[#988686]'
+                  ? 'text-white bg-black dark:text-black dark:bg-white'
+                  : 'text-zinc-500 dark:text-zinc-400'
               }`}
             >
               <Icon className="w-4 h-4 mb-0.5 shrink-0" />

@@ -335,8 +335,8 @@ export function DashboardView({
       .slice(0, 8);
   }, [transactions]);
 
-  const gridStroke = darkMode ? '#5c4e4e' : '#988686';
-  const tickColor = darkMode ? '#d1d0d0' : '#5c4e4e';
+  const gridStroke = darkMode ? '#27272a' : '#e4e4e7';
+  const tickColor = darkMode ? '#a1a1aa' : '#52525b';
   const showNewGoalInput =
     quickType === 'savings' && (goals.length === 0 || quickGoalChoice === '__new__');
   const showSplitNewGoal = goals.length === 0 || splitGoalChoice === '__new__';
@@ -356,14 +356,14 @@ export function DashboardView({
       {/* Direct Inline Quick Entry Card */}
       <div className="rounded-2xl surface-panel border p-5 shadow-xs space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="inline-flex flex-wrap p-1 rounded-xl bg-[#d1d0d0] dark:bg-black gap-1">
+          <div className="inline-flex flex-wrap p-1 rounded-xl bg-zinc-100 dark:bg-zinc-900 gap-1">
             <button
               type="button"
               onClick={() => handleQuickTypeSwitch('income')}
               className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all cursor-pointer ${
                 quickType === 'income'
-                  ? 'bg-black dark:bg-[#988686] text-white dark:text-black shadow-sm'
-                  : 'text-[#5c4e4e] dark:text-[#988686] hover:text-black dark:hover:text-white'
+                  ? 'bg-emerald-600 text-white shadow-sm'
+                  : 'text-zinc-600 dark:text-zinc-400 hover:text-black dark:hover:text-white'
               }`}
             >
               <ArrowDownLeft className="w-4 h-4" />
@@ -374,8 +374,8 @@ export function DashboardView({
               onClick={() => handleQuickTypeSwitch('expense')}
               className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all cursor-pointer ${
                 quickType === 'expense'
-                  ? 'bg-[#5c4e4e] text-white shadow-sm'
-                  : 'text-[#5c4e4e] dark:text-[#988686] hover:text-black dark:hover:text-white'
+                  ? 'bg-red-600 text-white shadow-sm'
+                  : 'text-zinc-600 dark:text-zinc-400 hover:text-black dark:hover:text-white'
               }`}
             >
               <ArrowUpRight className="w-4 h-4" />
@@ -386,8 +386,8 @@ export function DashboardView({
               onClick={() => handleQuickTypeSwitch('savings')}
               className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all cursor-pointer ${
                 quickType === 'savings'
-                  ? 'bg-[#988686] text-black shadow-sm'
-                  : 'text-[#5c4e4e] dark:text-[#988686] hover:text-black dark:hover:text-white'
+                  ? 'bg-black dark:bg-white text-white dark:text-black shadow-sm'
+                  : 'text-zinc-600 dark:text-zinc-400 hover:text-black dark:hover:text-white'
               }`}
             >
               <PiggyBank className="w-4 h-4" />
@@ -503,7 +503,7 @@ export function DashboardView({
             <div className="md:col-span-2">
               <button
                 type="submit"
-                className="w-full h-full inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl text-sm font-extrabold text-white bg-dark-gold bg-dark-gold-hover shadow-sm transition-all cursor-pointer"
+                className="w-full h-full inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl text-sm font-extrabold bg-dark-gold bg-dark-gold-hover shadow-sm transition-all cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
                 Ajouter
@@ -513,14 +513,14 @@ export function DashboardView({
 
           {/* Built-in Split Box when declaring an Entrée ("Ce qu'on a épargné dessus et ce qu'on a gardé") */}
           {quickType === 'income' && (
-            <div className="rounded-xl bg-[#988686]/15 dark:bg-[#5c4e4e]/25 border border-[#988686]/50 dark:border-[#5c4e4e] p-3.5 space-y-3">
+            <div className="rounded-xl bg-emerald-50/70 dark:bg-emerald-950/25 border border-emerald-200 dark:border-emerald-500/30 p-3.5 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-black dark:text-[#d1d0d0]">
-                  <Split className="w-3.5 h-3.5 text-[#5c4e4e] dark:text-[#988686]" />
+                <span className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
+                  <Split className="w-3.5 h-3.5" />
                   Répartition de cette entrée (Épargné dessus vs Gardé)
                 </span>
                 <div className="flex items-center gap-1">
-                  <span className="text-[11px] font-semibold text-[#5c4e4e] dark:text-[#988686] mr-1">
+                  <span className="text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 mr-1">
                     Épargner :
                   </span>
                   {[0, 10, 20, 30, 50].map((pct) => (
@@ -530,7 +530,7 @@ export function DashboardView({
                       onClick={() =>
                         pct === 0 ? setSplitSavedStr('') : applySplitPercent(pct)
                       }
-                      className="px-2 py-0.5 rounded-md text-[11px] font-bold surface-input border hover:bg-[#5c4e4e] hover:text-white hover:border-[#5c4e4e] text-black dark:text-white transition-colors cursor-pointer"
+                      className="px-2 py-0.5 rounded-md text-[11px] font-bold surface-input border hover:bg-emerald-600 hover:text-white hover:border-emerald-600 text-black dark:text-white transition-colors cursor-pointer"
                     >
                       {pct}%
                     </button>
@@ -634,41 +634,41 @@ export function DashboardView({
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         <div className="rounded-2xl surface-panel border p-5 shadow-xs">
           <div className="flex items-center justify-between mb-3">
-            <span className="text-xs font-bold uppercase tracking-wider text-[#5c4e4e] dark:text-[#988686]">
+            <span className="text-xs font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
               Entrées reçues
             </span>
-            <span className="w-9 h-9 rounded-xl bg-black dark:bg-[#988686] text-white dark:text-black flex items-center justify-center">
+            <span className="w-9 h-9 rounded-xl bg-emerald-600/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
               <ArrowDownLeft className="w-5 h-5" />
             </span>
           </div>
           <div className="text-2xl font-extrabold tabular-nums text-black dark:text-white">
             {formatMoney(stats.income, currency)}
           </div>
-          <p className="mt-2 text-xs text-[#5c4e4e] dark:text-[#988686]">
+          <p className="mt-2 text-xs text-zinc-500 dark:text-zinc-400">
             Total brut reçu
           </p>
         </div>
 
         <div className="rounded-2xl surface-panel border p-5 shadow-xs">
           <div className="flex items-center justify-between mb-3">
-            <span className="text-xs font-bold uppercase tracking-wider text-[#5c4e4e] dark:text-[#988686]">
+            <span className="text-xs font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
               Dépenses
             </span>
-            <span className="w-9 h-9 rounded-xl bg-[#5c4e4e] text-white flex items-center justify-center">
+            <span className="w-9 h-9 rounded-xl bg-red-600/15 text-red-600 dark:text-red-400 flex items-center justify-center">
               <ArrowUpRight className="w-5 h-5" />
             </span>
           </div>
           <div className="text-2xl font-extrabold tabular-nums text-black dark:text-white">
             {formatMoney(stats.expense, currency)}
           </div>
-          <p className="mt-2 text-xs text-[#5c4e4e] dark:text-[#988686]">
+          <p className="mt-2 text-xs text-zinc-500 dark:text-zinc-400">
             Total dépensé
           </p>
         </div>
 
-        <div className="rounded-2xl bg-savings-gradient text-white p-5 shadow-md shadow-black/25">
+        <div className="rounded-2xl bg-savings-gradient text-white p-5 shadow-md shadow-emerald-600/20">
           <div className="flex items-center justify-between mb-3">
-            <span className="text-xs font-extrabold uppercase tracking-wider text-[#d1d0d0]">
+            <span className="text-xs font-extrabold uppercase tracking-wider text-emerald-50">
               Mis en épargne
             </span>
             <span className="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center">
@@ -678,8 +678,8 @@ export function DashboardView({
           <div className="text-2xl font-extrabold tabular-nums">
             {formatMoney(stats.savedPeriod, currency)}
           </div>
-          <div className="mt-2 flex flex-wrap items-center justify-between gap-1 text-xs text-[#d1d0d0]">
-            <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-white/15 text-white font-bold">
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-1 text-xs text-emerald-50">
+            <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-white/20 text-white font-bold">
               {stats.savingsRate}% épargné
             </span>
             <span className="font-semibold tabular-nums">
@@ -690,26 +690,26 @@ export function DashboardView({
 
         <div className="rounded-2xl surface-panel border p-5 shadow-xs">
           <div className="flex items-center justify-between mb-3">
-            <span className="text-xs font-bold uppercase tracking-wider text-[#5c4e4e] dark:text-[#988686]">
+            <span className="text-xs font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
               Gardé disponible
             </span>
-            <span className="w-9 h-9 rounded-xl bg-[#988686]/30 text-black dark:text-[#d1d0d0] flex items-center justify-center">
+            <span className="w-9 h-9 rounded-xl bg-black dark:bg-white text-white dark:text-black flex items-center justify-center">
               <Wallet className="w-5 h-5" />
             </span>
           </div>
           <div
             className={`text-2xl font-extrabold tabular-nums ${
               stats.availableBalance < 0
-                ? 'text-rose-700 dark:text-rose-400'
+                ? 'text-red-600 dark:text-red-400'
                 : 'text-black dark:text-white'
             }`}
           >
             {formatMoney(stats.availableBalance, currency)}
           </div>
-          <div className="mt-2 flex flex-wrap items-center justify-between gap-1 text-xs text-[#5c4e4e] dark:text-[#988686]">
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-1 text-xs text-zinc-500 dark:text-zinc-400">
             <span>Reste en poche</span>
             {selectedMonth !== 'all' && (
-              <span className="font-semibold text-black dark:text-[#d1d0d0] tabular-nums">
+              <span className="font-semibold text-black dark:text-white tabular-nums">
                 Global : {formatMoney(stats.totalAllTimeAvailable, currency)}
               </span>
             )}
@@ -790,10 +790,10 @@ export function DashboardView({
                       <span
                         className={`text-sm font-extrabold tabular-nums ${
                           tx.type === 'income'
-                            ? 'text-black dark:text-white'
+                            ? 'text-emerald-600 dark:text-emerald-400'
                             : tx.type === 'savings'
-                            ? 'text-[#5c4e4e] dark:text-[#d1d0d0]'
-                            : 'text-[#5c4e4e] dark:text-[#988686]'
+                            ? 'text-black dark:text-white'
+                            : 'text-red-600 dark:text-red-400'
                         }`}
                       >
                         {tx.type === 'income'
@@ -917,15 +917,15 @@ export function DashboardView({
                 Entrées, dépenses et épargne par mois
               </p>
             </div>
-            <div className="flex items-center gap-3 text-xs font-semibold text-[#5c4e4e] dark:text-[#d1d0d0]">
+            <div className="flex items-center gap-3 text-xs font-semibold text-zinc-600 dark:text-zinc-300">
               <span className="flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-full bg-black dark:bg-[#d1d0d0]" /> Entrées
+                <span className="w-2.5 h-2.5 rounded-full bg-emerald-600" /> Entrées
               </span>
               <span className="flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-full bg-[#5c4e4e]" /> Dépenses
+                <span className="w-2.5 h-2.5 rounded-full bg-red-600" /> Dépenses
               </span>
               <span className="flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-full bg-[#988686]" /> Épargne
+                <span className="w-2.5 h-2.5 rounded-full bg-black dark:bg-white" /> Épargne
               </span>
             </div>
           </div>
@@ -950,16 +950,16 @@ export function DashboardView({
                 <Tooltip
                   cursor={{ fill: darkMode ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.05)' }}
                   contentStyle={{
-                    backgroundColor: darkMode ? '#161313' : '#e6e5e5',
-                    borderColor: darkMode ? '#5c4e4e' : '#988686',
+                    backgroundColor: darkMode ? '#121214' : '#ffffff',
+                    borderColor: darkMode ? '#27272a' : '#e5e5e5',
                     borderRadius: '12px',
                     fontSize: '12px',
                   }}
                   formatter={(value) => formatMoney(Number(value), currency)}
                 />
-                <Bar dataKey="Entrées" fill={darkMode ? '#d1d0d0' : '#000000'} radius={[6, 6, 0, 0]} maxBarSize={22} />
-                <Bar dataKey="Dépenses" fill="#5c4e4e" radius={[6, 6, 0, 0]} maxBarSize={22} />
-                <Bar dataKey="Épargne" fill="#988686" radius={[6, 6, 0, 0]} maxBarSize={22} />
+                <Bar dataKey="Entrées" fill="#16a34a" radius={[6, 6, 0, 0]} maxBarSize={22} />
+                <Bar dataKey="Dépenses" fill="#dc2626" radius={[6, 6, 0, 0]} maxBarSize={22} />
+                <Bar dataKey="Épargne" fill={darkMode ? '#ffffff' : '#0a0a0a'} radius={[6, 6, 0, 0]} maxBarSize={22} />
               </BarChart>
             </ResponsiveContainer>
           </div>
