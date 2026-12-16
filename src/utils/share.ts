@@ -1,4 +1,10 @@
-import type { CurrencyCode, FinanceState, SavingsGoal, Transaction } from '../types/finance';
+import type {
+  CurrencyCode,
+  FinanceState,
+  SavingsGoal,
+  SavingsSurvey,
+  Transaction,
+} from '../types/finance';
 
 export interface SharedGoalPayload {
   id: string;
@@ -133,6 +139,175 @@ export function readLiveGoalFromLocalStorage(goalId: string): SharedGoalPayload 
       };
     }
     return null;
+  } catch {
+    return null;
+  }
+}
+
+function toBase64Url(str: string): string {
+  const bytes = new TextEncoder().encode(str);
+  let bin = '';
+  bytes.forEach((b) => {
+    bin += String.fromCharCode(b);
+  });
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+function fromBase64Url(b64: string): string {
+  const padded = b64.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((b64.length + 3) % 4);
+  const bin = atob(padded);
+  const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
+  return new TextDecoder().decode(bytes);
+}
+
+export function buildSharedSurveyUrl(survey: SavingsSurvey): string {
+  const origin = window.location.origin;
+  const payload = toBase64Url(
+    JSON.stringify({
+      t: survey.title,
+      d: survey.description ?? '',
+      s: survey.suggestedAmounts,
+      c: survey.currency,
+      v: survey.validated ? 1 : 0,
+    })
+  );
+  return `${origin}/s/${encodeURIComponent(survey.id)}?d=${payload}`;
+}
+
+export function getSharedSurveyFromUrl(): {
+  surveyId: string;
+  fallbackMeta?: Partial<SavingsSurvey>;
+} | null {
+  try {
+    const pathMatch = window.location.pathname.match(/^\/s\/([^/?#]+)/);
+    const params = new URLSearchParams(window.location.search);
+    const surveyId = pathMatch?.[1]
+      ? decodeURIComponent(pathMatch[1])
+      : params.get('sondageId');
+    if (!surveyId) return null;
+
+    let fallbackMeta: Partial<SavingsSurvey> | undefined;
+    const rawData = params.get('d');
+    if (rawData) {
+      try {
+        const parsed = JSON.parse(fromBase64Url(rawData)) as {
+          t?: string;
+          d?: string;
+          s?: number[];
+          c?: CurrencyCode;
+          v?: number;
+        };
+        fallbackMeta = {
+          id: surveyId,
+          title: parsed.t,
+          description: parsed.d || undefined,
+          suggestedAmounts: Array.isArray(parsed.s) ? parsed.s : [],
+          currency: parsed.c ?? 'XOF',
+          validated: parsed.v === 1,
+        };
+      } catch {
+        // Ignore malformed fallback payload
+      }
+    }
+    return { surveyId, fallbackMeta };
+  } catch {
+    return null;
+  }
+}
+
+export function readSurveyFromLocalStorage(surveyId: string): SavingsSurvey | null {
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (!k || (k !== STORAGE_KEY && !k.startsWith('moncoffre_user_'))) continue;
+      const raw = localStorage.getItem(k);
+      if (!raw) continue;
+      const state = JSON.parse(raw) as Partial<FinanceState>;
+      const found = state.surveys?.find((s) => s.id === surveyId);
+      if (found) return found;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+export function createGoalFromSurveyInLocalStorage(
+  surveyId: string,
+  surveyTitle: string,
+  contributorName: string,
+  amount: number
+): SavingsGoal | null {
+  try {
+    const cleanContributor = contributorName.trim();
+    const goalName = cleanContributor
+      ? `${surveyTitle} — ${cleanContributor}`
+      : surveyTitle;
+    const today = new Date().toISOString().slice(0, 10);
+
+    let targetKey: string | null = null;
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (!k || (k !== STORAGE_KEY && !k.startsWith('moncoffre_user_'))) continue;
+      const raw = localStorage.getItem(k);
+      if (!raw) continue;
+      const state = JSON.parse(raw) as Partial<FinanceState>;
+      if (state.surveys?.some((s) => s.id === surveyId)) {
+        targetKey = k;
+        break;
+      }
+    }
+    if (!targetKey) {
+      targetKey = localStorage.getItem(STORAGE_KEY) ? STORAGE_KEY : null;
+    }
+
+    const existingState: FinanceState = targetKey
+      ? (JSON.parse(localStorage.getItem(targetKey)!) as FinanceState)
+      : {
+          transactions: [],
+          goals: [],
+          budgets: [],
+          surveys: [],
+          currency: 'XOF',
+          savingsTargetRate: 20,
+          darkMode: false,
+        };
+
+    const goalId = slugifyGoalName(
+      goalName,
+      (existingState.goals ?? []).map((g) => g.id)
+    );
+    const newGoal: SavingsGoal = {
+      id: goalId,
+      name: goalName,
+      targetAmount: 0,
+      currentAmount: amount,
+      color: '#16a34a',
+      icon: 'PiggyBank',
+    };
+    const newTx: Transaction = {
+      id: `tx_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      type: 'savings',
+      title: `Épargne • ${goalName}`,
+      amount,
+      category: 'projet',
+      date: today,
+      note: cleanContributor
+        ? `Sondage « ${surveyTitle} » • ${cleanContributor}`
+        : `Sondage « ${surveyTitle} »`,
+      goalId,
+    };
+
+    if (targetKey) {
+      const nextState: FinanceState = {
+        ...existingState,
+        goals: [...(existingState.goals ?? []), newGoal],
+        transactions: [newTx, ...(existingState.transactions ?? [])],
+      };
+      localStorage.setItem(targetKey, JSON.stringify(nextState));
+    }
+
+    return newGoal;
   } catch {
     return null;
   }

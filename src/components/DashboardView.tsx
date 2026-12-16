@@ -868,15 +868,8 @@ export function DashboardView({
                         </span>
                         <button
                           type="button"
-                          onClick={() => {
-                            if (
-                              goal.currentAmount === 0 ||
-                              window.confirm(`Supprimer l’épargne « ${goal.name} » ?`)
-                            ) {
-                              onDeleteGoal(goal.id);
-                            }
-                          }}
-                          className="p-1 rounded-md text-rose-500 dark:text-rose-400 hover:bg-rose-500/15 transition-colors cursor-pointer"
+                          onClick={() => onDeleteGoal(goal.id)}
+                          className="p-1 rounded-md text-red-500 dark:text-red-400 hover:bg-red-500/15 transition-colors cursor-pointer"
                           title="Supprimer cette épargne"
                         >
                           <Trash2 className="w-3.5 h-3.5" />

@@ -4,6 +4,7 @@ import {
   Calendar,
   Check,
   CheckCircle2,
+  ClipboardList,
   ExternalLink,
   PiggyBank,
   Plus,
@@ -13,20 +14,34 @@ import {
 } from 'lucide-react';
 import { CURRENCIES } from '../data/defaults';
 import type { ActionResult } from '../hooks/useFinanceStore';
-import type { CurrencyCode, SavingsGoal, Transaction } from '../types/finance';
+import type {
+  CurrencyCode,
+  SavingsGoal,
+  SavingsSurvey,
+  Transaction,
+} from '../types/finance';
 import { formatDateFR, formatMoney } from '../utils/format';
-import { buildSharedGoalUrl } from '../utils/share';
+import { buildSharedGoalUrl, buildSharedSurveyUrl } from '../utils/share';
 import { CategoryIcon } from './CategoryIcon';
 
 interface SavingsViewProps {
   transactions: Transaction[];
   allTransactions: Transaction[];
   goals: SavingsGoal[];
+  surveys: SavingsSurvey[];
   currency: CurrencyCode;
   onAddGoal: (goal: Omit<SavingsGoal, 'id'>, initialSource?: string) => ActionResult;
   onDeleteGoal: (id: string) => void;
   onContributeGoal: (goalId: string, amount: number, source?: string) => ActionResult;
   onDeleteTransaction: (id: string) => void;
+  onAddSurvey: (input: {
+    title: string;
+    description?: string;
+    suggestedAmounts: number[];
+    validated?: boolean;
+  }) => ActionResult;
+  onToggleSurveyValidated: (id: string) => void;
+  onDeleteSurvey: (id: string) => void;
 }
 
 const GOAL_COLORS = ['#16a34a', '#0a0a0a', '#dc2626', '#15803d', '#52525b', '#b91c1c'];
@@ -36,13 +51,23 @@ export function SavingsView({
   transactions,
   allTransactions,
   goals,
+  surveys,
   currency,
   onAddGoal,
   onDeleteGoal,
   onContributeGoal,
   onDeleteTransaction,
+  onAddSurvey,
+  onToggleSurveyValidated,
+  onDeleteSurvey,
 }: SavingsViewProps) {
   const [showNewGoal, setShowNewGoal] = useState(false);
+  const [showNewSurvey, setShowNewSurvey] = useState(false);
+  const [surveyTitle, setSurveyTitle] = useState('');
+  const [surveyDesc, setSurveyDesc] = useState('');
+  const [surveySuggestions, setSurveySuggestions] = useState('5000, 10000, 25000');
+  const [surveyValidatedNow, setSurveyValidatedNow] = useState(true);
+  const [copiedSurveyId, setCopiedSurveyId] = useState<string | null>(null);
   const [name, setName] = useState('');
   const [targetAmount, setTargetAmount] = useState('');
   const [currentAmount, setCurrentAmount] = useState('');
@@ -416,16 +441,8 @@ export function SavingsView({
                       </a>
                       <button
                         type="button"
-                        onClick={() => {
-                          if (
-                            window.confirm(
-                              `Supprimer l’épargne « ${goal.name} » et tous ses versements ?`
-                            )
-                          ) {
-                            onDeleteGoal(goal.id);
-                          }
-                        }}
-                        className="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg text-xs font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 dark:bg-rose-500/10 dark:text-rose-400 dark:hover:bg-rose-500/20 transition-colors cursor-pointer"
+                        onClick={() => onDeleteGoal(goal.id)}
+                        className="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg text-xs font-semibold text-red-600 bg-red-50 hover:bg-red-100 dark:bg-red-500/10 dark:text-red-400 dark:hover:bg-red-500/20 transition-colors cursor-pointer"
                         title="Supprimer cette épargne"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -557,6 +574,219 @@ export function SavingsView({
           })}
         </div>
       )}
+
+      {/* Savings Surveys Section */}
+      <div className="rounded-2xl surface-panel border p-5 shadow-xs space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <h2 className="text-base font-extrabold text-zinc-900 dark:text-white flex items-center gap-2">
+              <ClipboardList className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+              Sondages d’épargne par lien
+            </h2>
+            <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
+              Créez un sondage depuis votre compte, validez-le puis envoyez le lien : la personne saisit le montant voulu et cela crée une nouvelle épargne.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setShowNewSurvey((v) => !v)}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-dark-gold bg-dark-gold-hover text-xs font-bold shadow-xs transition-colors cursor-pointer shrink-0 self-start sm:self-auto"
+          >
+            <Plus className="w-4 h-4" />
+            Nouveau sondage
+          </button>
+        </div>
+
+        {showNewSurvey && (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              const parsed = surveySuggestions
+                .split(/[,;\s]+/)
+                .map((s) => parseFloat(s.replace(',', '.')))
+                .filter((n) => !Number.isNaN(n) && n > 0);
+              const res = onAddSurvey({
+                title: surveyTitle,
+                description: surveyDesc,
+                suggestedAmounts: parsed,
+                validated: surveyValidatedNow,
+              });
+              if (res.ok) {
+                setSurveyTitle('');
+                setSurveyDesc('');
+                setShowNewSurvey(false);
+              }
+            }}
+            className="rounded-xl surface-input border p-4 space-y-3"
+          >
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-semibold text-zinc-600 dark:text-zinc-300 mb-1">
+                  Titre / Question du sondage *
+                </label>
+                <input
+                  type="text"
+                  required
+                  placeholder="Ex : Cotisation projet, Épargne libre..."
+                  value={surveyTitle}
+                  onChange={(e) => setSurveyTitle(e.target.value)}
+                  className="w-full rounded-xl surface-panel border px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-zinc-600 dark:text-zinc-300 mb-1">
+                  Montants suggérés (optionnel, séparés par virgule)
+                </label>
+                <input
+                  type="text"
+                  placeholder="Ex : 5000, 10000, 25000"
+                  value={surveySuggestions}
+                  onChange={(e) => setSurveySuggestions(e.target.value)}
+                  className="w-full rounded-xl surface-panel border px-3 py-2 text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
+                />
+              </div>
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-zinc-600 dark:text-zinc-300 mb-1">
+                Message pour le destinataire (optionnel)
+              </label>
+              <input
+                type="text"
+                placeholder="Ex : Choisissez ou entrez le montant que vous souhaitez épargner"
+                value={surveyDesc}
+                onChange={(e) => setSurveyDesc(e.target.value)}
+                className="w-full rounded-xl surface-panel border px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
+              />
+            </div>
+            <label className="inline-flex items-center gap-2 text-xs font-semibold text-zinc-700 dark:text-zinc-300 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={surveyValidatedNow}
+                onChange={(e) => setSurveyValidatedNow(e.target.checked)}
+                className="rounded accent-emerald-600"
+              />
+              Valider immédiatement pour activer le lien de partage
+            </label>
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setShowNewSurvey(false)}
+                className="px-3.5 py-2 rounded-xl text-xs font-semibold text-zinc-600 dark:text-zinc-300 hover:bg-zinc-200/60 dark:hover:bg-zinc-800 cursor-pointer"
+              >
+                Annuler
+              </button>
+              <button
+                type="submit"
+                className="px-4 py-2 rounded-xl text-xs font-extrabold bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer"
+              >
+                Créer le sondage
+              </button>
+            </div>
+          </form>
+        )}
+
+        {surveys.length === 0 ? (
+          <p className="text-xs text-zinc-500 dark:text-zinc-400 text-center py-4">
+            Aucun sondage créé pour le moment.
+          </p>
+        ) : (
+          <div className="space-y-2.5">
+            {surveys.map((survey) => {
+              const surveyUrl = buildSharedSurveyUrl(survey);
+              return (
+                <div
+                  key={survey.id}
+                  className="rounded-xl border border-zinc-200 dark:border-zinc-800 p-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"
+                >
+                  <div className="min-w-0 space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-sm font-bold text-zinc-900 dark:text-white truncate">
+                        {survey.title}
+                      </span>
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold ${
+                          survey.validated
+                            ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                            : 'bg-zinc-200 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300'
+                        }`}
+                      >
+                        {survey.validated ? 'Validé • Lien actif' : 'En attente de validation'}
+                      </span>
+                    </div>
+                    {survey.description && (
+                      <p className="text-xs text-zinc-500 dark:text-zinc-400 truncate">
+                        {survey.description}
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => onToggleSurveyValidated(survey.id)}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                        survey.validated
+                          ? 'bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-200 hover:bg-zinc-200 dark:hover:bg-zinc-700'
+                          : 'bg-emerald-600 hover:bg-emerald-700 text-white'
+                      }`}
+                    >
+                      {survey.validated ? 'Mettre en pause' : 'Valider le sondage'}
+                    </button>
+
+                    {survey.validated && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            try {
+                              await navigator.clipboard.writeText(surveyUrl);
+                              setCopiedSurveyId(survey.id);
+                              setTimeout(() => setCopiedSurveyId(null), 2500);
+                            } catch {
+                              window.prompt('Lien du sondage :', surveyUrl);
+                            }
+                          }}
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold bg-black text-white dark:bg-white dark:text-black cursor-pointer"
+                        >
+                          {copiedSurveyId === survey.id ? (
+                            <>
+                              <Check className="w-3.5 h-3.5 text-emerald-400 dark:text-emerald-600" />
+                              Copié
+                            </>
+                          ) : (
+                            <>
+                              <Share2 className="w-3.5 h-3.5" />
+                              Lien
+                            </>
+                          )}
+                        </button>
+                        <a
+                          href={surveyUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="p-1.5 rounded-lg text-zinc-500 hover:text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-500/15 transition-colors"
+                          title="Ouvrir le sondage"
+                        >
+                          <ExternalLink className="w-4 h-4" />
+                        </a>
+                      </>
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={() => onDeleteSurvey(survey.id)}
+                      className="p-1.5 rounded-lg text-red-600 bg-red-50 hover:bg-red-100 dark:bg-red-500/10 dark:text-red-400 dark:hover:bg-red-500/20 transition-colors cursor-pointer"
+                      title="Supprimer ce sondage"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
     </div>
   );
 }

@@ -21,9 +21,11 @@ import {
 import { AssistantView } from './components/AssistantView';
 import { AuthModal, type AuthModalTab } from './components/AuthModal';
 import { BudgetsView } from './components/BudgetsView';
+import { ConfirmModal } from './components/ConfirmModal';
 import { DashboardView } from './components/DashboardView';
 import { SavingsView } from './components/SavingsView';
 import { SharedGoalView } from './components/SharedGoalView';
+import { SharedSurveyView } from './components/SharedSurveyView';
 import { TransactionModal } from './components/TransactionModal';
 import { TransactionsView } from './components/TransactionsView';
 import { CURRENCIES } from './data/defaults';
@@ -36,11 +38,12 @@ import type {
   TransactionType,
 } from './types/finance';
 import {
+  formatMoney,
   formatMonthLabel,
   getCurrentMonthKey,
   getMonthKey,
 } from './utils/format';
-import { getSharedGoalIdFromUrl } from './utils/share';
+import { getSharedGoalIdFromUrl, getSharedSurveyFromUrl } from './utils/share';
 
 function shiftMonth(monthKey: string, delta: number): string {
   const [y, m] = monthKey.split('-').map(Number);
@@ -73,6 +76,9 @@ export function App() {
     addGoal,
     deleteGoal,
     contributeToGoal,
+    addSurvey,
+    toggleSurveyValidated,
+    deleteSurvey,
     setBudgetLimit,
     applyAutoBudgets,
     setCurrency,
@@ -95,7 +101,14 @@ export function App() {
   const [showMobileSync, setShowMobileSync] = useState(false);
   const [restoreInput, setRestoreInput] = useState('');
   const [restoreMsg, setRestoreMsg] = useState<string | null>(null);
+  const [confirmState, setConfirmState] = useState<{
+    title: string;
+    message: string;
+    confirmLabel?: string;
+    onConfirm: () => void;
+  } | null>(null);
   const sharedGoalId = useMemo(() => getSharedGoalIdFromUrl(), []);
+  const sharedSurvey = useMemo(() => getSharedSurveyFromUrl(), []);
 
   // Keyboard shortcut: press "n" (outside inputs) to open New Operation modal
   useEffect(() => {
@@ -126,6 +139,76 @@ export function App() {
   if (sharedGoalId) {
     return <SharedGoalView goalId={sharedGoalId} />;
   }
+
+  if (sharedSurvey) {
+    return (
+      <SharedSurveyView
+        surveyId={sharedSurvey.surveyId}
+        fallbackMeta={sharedSurvey.fallbackMeta}
+      />
+    );
+  }
+
+  const confirmDeleteTransaction = (id: string) => {
+    const tx = state.transactions.find((t) => t.id === id);
+    const label = tx
+      ? `« ${tx.title} » (${formatMoney(Math.abs(tx.amount), state.currency)})`
+      : 'cette opération';
+    setConfirmState({
+      title: 'Confirmer la suppression',
+      message: `Voulez-vous vraiment supprimer ${label} ?`,
+      confirmLabel: 'Supprimer',
+      onConfirm: () => deleteTransaction(id),
+    });
+  };
+
+  const confirmDeleteGoal = (id: string) => {
+    const goal = state.goals.find((g) => g.id === id);
+    setConfirmState({
+      title: 'Supprimer cette épargne ?',
+      message: goal
+        ? `L’épargne « ${goal.name} » et tous ses versements associés seront supprimés.`
+        : 'Cette épargne et tous ses versements seront supprimés.',
+      confirmLabel: 'Supprimer',
+      onConfirm: () => deleteGoal(id),
+    });
+  };
+
+  const confirmDeleteSurvey = (id: string) => {
+    const srv = (state.surveys ?? []).find((s) => s.id === id);
+    setConfirmState({
+      title: 'Supprimer ce sondage ?',
+      message: srv
+        ? `Le sondage « ${srv.title} » sera supprimé et son lien ne sera plus actif.`
+        : 'Ce sondage sera supprimé.',
+      confirmLabel: 'Supprimer',
+      onConfirm: () => deleteSurvey(id),
+    });
+  };
+
+  const confirmSetBudgetLimit = (categoryId: string, monthlyLimit: number) => {
+    const existing = state.budgets.find((b) => b.categoryId === categoryId);
+    if (monthlyLimit <= 0 && existing && existing.monthlyLimit > 0) {
+      setConfirmState({
+        title: 'Effacer ce plafond ?',
+        message: 'Voulez-vous vraiment supprimer le plafond mensuel de cette catégorie ?',
+        confirmLabel: 'Effacer',
+        onConfirm: () => setBudgetLimit(categoryId, 0),
+      });
+      return;
+    }
+    setBudgetLimit(categoryId, monthlyLimit);
+  };
+
+  const confirmClearAll = () => {
+    setConfirmState({
+      title: 'Tout remettre à 0 ?',
+      message:
+        'Toutes vos opérations, épargnes, sondages et budgets seront définitivement effacés.',
+      confirmLabel: 'Tout effacer',
+      onConfirm: () => clearAllData(),
+    });
+  };
 
   const openQuickAdd = (type: TransactionType = 'expense') => {
     setEditingTx(null);
@@ -190,7 +273,7 @@ export function App() {
   };
 
   return (
-    <div className="min-h-screen surface-canvas text-slate-900 dark:text-slate-100 flex">
+    <div className="min-h-screen w-full overflow-x-clip surface-canvas text-slate-900 dark:text-slate-100 flex">
       {/* Desktop Sidebar */}
       <aside className="hidden lg:flex lg:flex-col lg:w-64 lg:fixed lg:inset-y-0 border-r surface-sidebar px-4 py-5 justify-between">
         <div className="space-y-6">
@@ -350,12 +433,8 @@ export function App() {
             </button>
             <button
               type="button"
-              onClick={() => {
-                if (window.confirm('Effacer toutes vos opérations et objectifs pour repartir de zéro ?')) {
-                  clearAllData();
-                }
-              }}
-              className="flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-lg text-xs font-medium text-rose-600 dark:text-rose-400 bg-rose-500/10 hover:bg-rose-500/20 transition-colors cursor-pointer"
+              onClick={confirmClearAll}
+              className="flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-lg text-xs font-medium text-red-600 dark:text-red-400 bg-red-500/10 hover:bg-red-500/20 transition-colors cursor-pointer"
               title="Repartir de zéro"
             >
               <Trash2 className="w-3.5 h-3.5" />
@@ -366,7 +445,7 @@ export function App() {
       </aside>
 
       {/* Main Content Area */}
-      <div className="flex-1 lg:pl-64 flex flex-col min-h-screen pb-20 lg:pb-0">
+      <div className="flex-1 min-w-0 lg:pl-64 flex flex-col min-h-screen pb-20 lg:pb-0">
         {/* Top Bar */}
         <header className="sticky top-0 z-30 bg-[#f7f7f7]/90 dark:bg-[#09090b]/90 backdrop-blur-md border-b border-zinc-200 dark:border-zinc-800 px-4 sm:px-6 lg:px-8 py-3">
           <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
@@ -395,7 +474,7 @@ export function App() {
                 <ChevronLeft className="w-4 h-4" />
               </button>
 
-              <span className="px-2.5 text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100 min-w-[132px] text-center">
+              <span className="px-2 sm:px-2.5 text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100 min-w-[105px] sm:min-w-[132px] text-center truncate">
                 {formatMonthLabel(selectedMonth)}
               </span>
 
@@ -490,14 +569,10 @@ export function App() {
                 {state.darkMode ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-indigo-600" />}
               </button>
 
-              {(state.transactions.length > 0 || state.goals.length > 0 || state.budgets.length > 0) && (
+              {(state.transactions.length > 0 || state.goals.length > 0 || state.budgets.length > 0 || (state.surveys ?? []).length > 0) && (
                 <button
                   type="button"
-                  onClick={() => {
-                    if (window.confirm('Tout remettre à 0 (effacer toutes les opérations, épargnes et budgets) ?')) {
-                      clearAllData();
-                    }
-                  }}
+                  onClick={confirmClearAll}
                   className="inline-flex items-center gap-1 px-2.5 py-2 rounded-xl border border-red-300 dark:border-red-500/40 bg-red-50 dark:bg-red-500/10 text-red-600 dark:text-red-400 hover:bg-red-600 hover:text-white text-xs font-bold transition-colors cursor-pointer"
                   title="Tout effacer et remettre à 0"
                 >
@@ -583,8 +658,8 @@ export function App() {
                 currency={state.currency}
                 darkMode={state.darkMode}
                 onAddTransaction={addTransaction}
-                onDeleteTransaction={deleteTransaction}
-                onDeleteGoal={deleteGoal}
+                onDeleteTransaction={confirmDeleteTransaction}
+                onDeleteGoal={confirmDeleteGoal}
                 onNavigate={setActiveTab}
                 onEditTransaction={openEditTx}
               />
@@ -607,7 +682,7 @@ export function App() {
                 currency={state.currency}
                 onAdd={openQuickAdd}
                 onEdit={openEditTx}
-                onDelete={deleteTransaction}
+                onDelete={confirmDeleteTransaction}
                 onExportJSON={exportBackupJSON}
                 onImportJSON={importBackupJSON}
               />
@@ -618,11 +693,15 @@ export function App() {
                 transactions={periodTransactions}
                 allTransactions={state.transactions}
                 goals={state.goals}
+                surveys={state.surveys ?? []}
                 currency={state.currency}
                 onAddGoal={addGoal}
-                onDeleteGoal={deleteGoal}
+                onDeleteGoal={confirmDeleteGoal}
                 onContributeGoal={contributeToGoal}
-                onDeleteTransaction={deleteTransaction}
+                onDeleteTransaction={confirmDeleteTransaction}
+                onAddSurvey={addSurvey}
+                onToggleSurveyValidated={toggleSurveyValidated}
+                onDeleteSurvey={confirmDeleteSurvey}
               />
             )}
 
@@ -633,7 +712,7 @@ export function App() {
                 selectedMonth={selectedMonth}
                 budgets={state.budgets}
                 currency={state.currency}
-                onSetBudgetLimit={setBudgetLimit}
+                onSetBudgetLimit={confirmSetBudgetLimit}
               />
             )}
           </div>
@@ -681,7 +760,16 @@ export function App() {
           setEditingTx(null);
         }}
         onSave={handleSaveTx}
-        onDelete={deleteTransaction}
+        onDelete={confirmDeleteTransaction}
+      />
+
+      <ConfirmModal
+        isOpen={Boolean(confirmState)}
+        title={confirmState?.title ?? ''}
+        message={confirmState?.message ?? ''}
+        confirmLabel={confirmState?.confirmLabel}
+        onConfirm={() => confirmState?.onConfirm()}
+        onCancel={() => setConfirmState(null)}
       />
 
       {/* Account Creation / Login / Profile Modal */}

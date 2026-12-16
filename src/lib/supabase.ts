@@ -1,5 +1,12 @@
 import { createClient, type SupabaseClient, type User } from '@supabase/supabase-js';
-import type { CurrencyCode, FinanceState, SavingsGoal, Transaction } from '../types/finance';
+import type {
+  CurrencyCode,
+  FinanceState,
+  SavingsGoal,
+  SavingsSurvey,
+  SavingsSurveyResponse,
+  Transaction,
+} from '../types/finance';
 
 const SUPABASE_URL =
   (import.meta.env.VITE_SUPABASE_URL as string | undefined) ||
@@ -17,6 +24,7 @@ export const supabase: SupabaseClient | null = isSupabaseConfigured
 export type CloudSyncStatus = 'unconfigured' | 'ready' | 'tables_missing' | 'synced';
 
 let sharedGoalsTableMissing = false;
+let sharedSurveysTableMissing = false;
 let workspacesTableMissing = false;
 let userStateTableMissing = false;
 
@@ -32,6 +40,7 @@ function isMissingTableError(err: { code?: string; message?: string; status?: nu
 
 export function resetSupabaseCircuitBreaker(): void {
   sharedGoalsTableMissing = false;
+  sharedSurveysTableMissing = false;
   workspacesTableMissing = false;
   userStateTableMissing = false;
 }
@@ -263,6 +272,134 @@ export function translateAuthError(message: string): string {
     return 'Veuillez entrer une adresse email valide.';
   }
   return message;
+}
+
+export async function syncSurveyToSupabase(
+  survey: SavingsSurvey,
+  ownerCode: string,
+  userId?: string | null
+): Promise<boolean> {
+  if (!supabase || sharedSurveysTableMissing) return false;
+
+  const { error } = await supabase.from('shared_surveys').upsert(
+    {
+      id: survey.id,
+      user_id: userId ?? null,
+      owner_code: ownerCode,
+      title: survey.title,
+      description: survey.description ?? null,
+      suggested_amounts: survey.suggestedAmounts,
+      currency: survey.currency,
+      validated: survey.validated,
+      created_at: survey.createdAt,
+    },
+    { onConflict: 'id' }
+  );
+
+  if (error) {
+    if (isMissingTableError(error)) {
+      sharedSurveysTableMissing = true;
+    }
+    return false;
+  }
+  return true;
+}
+
+export async function fetchSharedSurveyFromSupabase(
+  surveyId: string
+): Promise<SavingsSurvey | null> {
+  if (!supabase || sharedSurveysTableMissing) return null;
+
+  const { data, error } = await supabase
+    .from('shared_surveys')
+    .select('*')
+    .eq('id', surveyId)
+    .maybeSingle();
+
+  if (error) {
+    if (isMissingTableError(error)) {
+      sharedSurveysTableMissing = true;
+    }
+    return null;
+  }
+  if (!data) return null;
+  return {
+    id: data.id,
+    title: data.title,
+    description: data.description ?? undefined,
+    suggestedAmounts: Array.isArray(data.suggested_amounts) ? data.suggested_amounts : [],
+    currency: data.currency ?? 'XOF',
+    validated: Boolean(data.validated),
+    createdAt: data.created_at ?? new Date().toISOString().slice(0, 10),
+  };
+}
+
+export async function submitSurveyResponseToSupabase(
+  response: SavingsSurveyResponse
+): Promise<boolean> {
+  if (!supabase || sharedSurveysTableMissing) return false;
+
+  const { error } = await supabase.from('shared_survey_responses').insert({
+    id: response.id,
+    survey_id: response.surveyId,
+    contributor_name: response.contributorName,
+    amount: response.amount,
+    goal_id: response.goalId,
+    created_at: response.createdAt,
+  });
+
+  if (error) {
+    if (isMissingTableError(error)) {
+      sharedSurveysTableMissing = true;
+    }
+    return false;
+  }
+  return true;
+}
+
+export async function fetchSurveyResponsesFromSupabase(
+  surveyIds: string[]
+): Promise<SavingsSurveyResponse[]> {
+  if (!supabase || sharedSurveysTableMissing || surveyIds.length === 0) return [];
+
+  const { data, error } = await supabase
+    .from('shared_survey_responses')
+    .select('*')
+    .in('survey_id', surveyIds);
+
+  if (error) {
+    if (isMissingTableError(error)) {
+      sharedSurveysTableMissing = true;
+    }
+    return [];
+  }
+  if (!Array.isArray(data)) return [];
+  return data.map((row) => ({
+    id: row.id,
+    surveyId: row.survey_id,
+    contributorName: row.contributor_name || 'Participant',
+    amount: Number(row.amount) || 0,
+    goalId: row.goal_id,
+    createdAt: row.created_at ?? new Date().toISOString().slice(0, 10),
+  }));
+}
+
+export async function deleteSurveyFromSupabase(
+  surveyId: string,
+  ownerCode: string,
+  userId?: string | null
+): Promise<void> {
+  if (!supabase || sharedSurveysTableMissing) return;
+  let query = supabase.from('shared_surveys').delete().eq('id', surveyId);
+  if (userId) {
+    query = query.eq('user_id', userId);
+  } else {
+    query = query.eq('owner_code', ownerCode);
+  }
+  const { error } = await query;
+  if (error && isMissingTableError(error)) {
+    sharedSurveysTableMissing = true;
+  }
 }
 
 export type { User };

@@ -46,10 +46,30 @@ export interface CategoryBudget {
   monthlyLimit: number;
 }
 
+export interface SavingsSurvey {
+  id: string;
+  title: string;
+  description?: string;
+  suggestedAmounts: number[];
+  currency: CurrencyCode;
+  validated: boolean;
+  createdAt: string;
+}
+
+export interface SavingsSurveyResponse {
+  id: string;
+  surveyId: string;
+  contributorName: string;
+  amount: number;
+  goalId: string;
+  createdAt: string;
+}
+
 export interface FinanceState {
   transactions: Transaction[];
   goals: SavingsGoal[];
   budgets: CategoryBudget[];
+  surveys?: SavingsSurvey[];
   currency: CurrencyCode;
   savingsTargetRate: number; // Percentage, e.g., 20
   darkMode: boolean;

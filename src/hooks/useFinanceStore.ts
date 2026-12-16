@@ -6,6 +6,8 @@ import {
 } from '../data/defaults';
 import {
   deleteGoalFromSupabase,
+  deleteSurveyFromSupabase,
+  fetchSurveyResponsesFromSupabase,
   getCloudSyncStatus,
   isSupabaseConfigured,
   pullUserAccountState,
@@ -13,12 +15,14 @@ import {
   pushUserAccountState,
   pushWorkspaceToSupabase,
   syncGoalToSupabase,
+  syncSurveyToSupabase,
   type CloudSyncStatus,
 } from '../lib/supabase';
 import type {
   CurrencyCode,
   FinanceState,
   SavingsGoal,
+  SavingsSurvey,
   Transaction,
 } from '../types/finance';
 import { convertCurrencyAmount, formatMoney } from '../utils/format';
@@ -800,13 +804,132 @@ export function useFinanceStore(userId?: string | null) {
     state.goals.forEach((g) => {
       if (isSupabaseConfigured) void deleteGoalFromSupabase(g.id, workspaceCode, userId);
     });
+    (state.surveys ?? []).forEach((s) => {
+      if (isSupabaseConfigured) void deleteSurveyFromSupabase(s.id, workspaceCode, userId);
+    });
     commitState((prev) => ({
       ...prev,
       transactions: [],
       goals: [],
       budgets: [],
+      surveys: [],
     }));
   };
+
+  const addSurvey = (input: {
+    title: string;
+    description?: string;
+    suggestedAmounts: number[];
+    validated?: boolean;
+  }): ActionResult => {
+    const cleanTitle = input.title.trim();
+    if (!cleanTitle) {
+      return { ok: false, error: 'Le titre du sondage est requis.' };
+    }
+    const existingIds = (state.surveys ?? []).map((s) => s.id);
+    const id = slugifyGoalName(cleanTitle, existingIds);
+    const survey: SavingsSurvey = {
+      id,
+      title: cleanTitle,
+      description: input.description?.trim() || undefined,
+      suggestedAmounts: input.suggestedAmounts.filter((n) => n > 0).slice(0, 5),
+      currency: state.currency,
+      validated: Boolean(input.validated),
+      createdAt: new Date().toISOString().slice(0, 10),
+    };
+    commitState((prev) => ({
+      ...prev,
+      surveys: [survey, ...(prev.surveys ?? [])],
+    }));
+    if (isSupabaseConfigured) {
+      void syncSurveyToSupabase(survey, workspaceCode, userId);
+    }
+    return { ok: true };
+  };
+
+  const toggleSurveyValidated = (id: string) => {
+    let updated: SavingsSurvey | undefined;
+    commitState((prev) => ({
+      ...prev,
+      surveys: (prev.surveys ?? []).map((s) => {
+        if (s.id !== id) return s;
+        updated = { ...s, validated: !s.validated };
+        return updated;
+      }),
+    }));
+    if (isSupabaseConfigured && updated) {
+      void syncSurveyToSupabase(updated, workspaceCode, userId);
+    }
+  };
+
+  const deleteSurvey = (id: string) => {
+    commitState((prev) => ({
+      ...prev,
+      surveys: (prev.surveys ?? []).filter((s) => s.id !== id),
+    }));
+    if (isSupabaseConfigured) {
+      void deleteSurveyFromSupabase(id, workspaceCode, userId);
+    }
+  };
+
+  // Sync any remote survey responses into new savings goals
+  useEffect(() => {
+    const surveyList = state.surveys ?? [];
+    if (!isSupabaseConfigured || surveyList.length === 0) return;
+
+    let cancelled = false;
+    const syncResponses = async () => {
+      const responses = await fetchSurveyResponsesFromSupabase(surveyList.map((s) => s.id));
+      if (cancelled || responses.length === 0) return;
+
+      commitState((prev) => {
+        const existingGoalIds = new Set(prev.goals.map((g) => g.id));
+        const newGoals: SavingsGoal[] = [];
+        const newTxs: Transaction[] = [];
+
+        for (const resp of responses) {
+          if (resp.amount <= 0 || existingGoalIds.has(resp.goalId)) continue;
+          const survey = (prev.surveys ?? []).find((s) => s.id === resp.surveyId);
+          if (!survey || !survey.validated) continue;
+
+          const goalName = resp.contributorName.trim()
+            ? `${survey.title} — ${resp.contributorName.trim()}`
+            : survey.title;
+          existingGoalIds.add(resp.goalId);
+          newGoals.push({
+            id: resp.goalId,
+            name: goalName,
+            targetAmount: 0,
+            currentAmount: resp.amount,
+            color: '#16a34a',
+            icon: 'PiggyBank',
+          });
+          newTxs.push({
+            id: `tx_srv_${resp.id}`,
+            type: 'savings',
+            title: `Épargne • ${goalName}`,
+            amount: resp.amount,
+            category: 'projet',
+            date: resp.createdAt.slice(0, 10),
+            note: `Sondage « ${survey.title} » • ${resp.contributorName}`,
+            goalId: resp.goalId,
+          });
+        }
+
+        if (newGoals.length === 0) return prev;
+        return {
+          ...prev,
+          goals: [...prev.goals, ...newGoals],
+          transactions: [...newTxs, ...prev.transactions],
+        };
+      });
+    };
+
+    void syncResponses();
+    return () => {
+      cancelled = true;
+    };
+  }, [state.surveys, commitState]);
 
   const exportBackupJSON = () => {
     const blob = new Blob([JSON.stringify(state, null, 2)], {
@@ -857,6 +980,9 @@ export function useFinanceStore(userId?: string | null) {
     updateGoal,
     deleteGoal,
     contributeToGoal,
+    addSurvey,
+    toggleSurveyValidated,
+    deleteSurvey,
     setBudgetLimit,
     applyAutoBudgets,
     setCurrency,
