@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { createInitialDemoState } from '../data/defaults';
+import { createEmptyInitialState, createInitialDemoState } from '../data/defaults';
 import {
   deleteGoalFromSupabase,
   isSupabaseConfigured,
@@ -19,7 +19,7 @@ function loadState(): FinanceState {
     if (raw) {
       const parsed = JSON.parse(raw) as Partial<FinanceState>;
       if (Array.isArray(parsed.transactions)) {
-        const fallback = createInitialDemoState();
+        const fallback = createEmptyInitialState();
         return {
           transactions: parsed.transactions,
           goals: Array.isArray(parsed.goals) ? parsed.goals : fallback.goals,
@@ -34,9 +34,9 @@ function loadState(): FinanceState {
       }
     }
   } catch {
-    // Fallback to demo state if storage is unreadable
+    // Fallback to empty state if storage is unreadable
   }
-  return createInitialDemoState();
+  return createEmptyInitialState();
 }
 
 export function useFinanceStore() {
@@ -246,6 +246,7 @@ export function useFinanceStore() {
       ...prev,
       transactions: [],
       goals: [],
+      budgets: [],
     }));
   };
 

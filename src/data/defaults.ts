@@ -57,6 +57,17 @@ function makeDate(monthsAgo: number, day: number): string {
   return `${y}-${m}-${dd}`;
 }
 
+export function createEmptyInitialState(): FinanceState {
+  return {
+    currency: 'XOF',
+    savingsTargetRate: 20,
+    darkMode: false,
+    goals: [],
+    budgets: [],
+    transactions: [],
+  };
+}
+
 export function createInitialDemoState(): FinanceState {
   return {
     currency: 'XOF',

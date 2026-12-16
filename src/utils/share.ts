@@ -17,7 +17,7 @@ export interface SharedGoalPayload {
   updatedAt: string;
 }
 
-export const STORAGE_KEY = 'moncoffre_state_v2';
+export const STORAGE_KEY = 'moncoffre_state_v3';
 
 export function slugifyGoalName(name: string, existingIds: string[] = []): string {
   const base =
