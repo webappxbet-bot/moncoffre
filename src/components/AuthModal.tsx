@@ -196,7 +196,7 @@ export function AuthModal({
 
             <div className="rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 p-3.5 flex items-center justify-between text-xs">
               <span className="inline-flex items-center gap-2 font-semibold text-slate-700 dark:text-slate-300">
-                <Cloud className="w-4 h-4 text-indigo-500" />
+                <Cloud className="w-4 h-4 text-emerald-600" />
                 {cloudStatus === 'synced'
                   ? 'Coffre synchronisé dans le Cloud'
                   : cloudStatus === 'tables_missing'
@@ -211,8 +211,8 @@ export function AuthModal({
             </div>
 
             {hasGuestDataToImport && !importedNotice && (
-              <div className="rounded-xl bg-indigo-500/15 border border-indigo-500/35 p-3.5 space-y-2">
-                <p className="text-xs font-semibold text-indigo-700 dark:text-indigo-300">
+              <div className="rounded-xl bg-emerald-500/15 border border-emerald-500/35 p-3.5 space-y-2">
+                <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-400">
                   Des opérations saisies avant votre connexion sont présentes sur cet appareil.
                 </p>
                 <button
@@ -331,7 +331,7 @@ export function AuthModal({
                       placeholder="Ex : Alex"
                       value={fullName}
                       onChange={(e) => setFullName(e.target.value)}
-                      className="w-full rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900/80 pl-10 pr-4 py-2.5 text-sm text-zinc-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#b8862d]/40"
+                      className="w-full rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900/80 pl-10 pr-4 py-2.5 text-sm text-zinc-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#16a34a]/40"
                     />
                   </div>
                 </div>
@@ -349,7 +349,7 @@ export function AuthModal({
                     placeholder="vous@exemple.com"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className="w-full rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900/80 pl-10 pr-4 py-2.5 text-sm text-zinc-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#b8862d]/40"
+                    className="w-full rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900/80 pl-10 pr-4 py-2.5 text-sm text-zinc-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#16a34a]/40"
                   />
                 </div>
               </div>
@@ -364,7 +364,7 @@ export function AuthModal({
                       <button
                         type="button"
                         onClick={() => switchTab('forgot')}
-                        className="text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer"
+                        className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 hover:underline cursor-pointer"
                       >
                         Mot de passe oublié ?
                       </button>
@@ -379,7 +379,7 @@ export function AuthModal({
                       placeholder="6 caractères minimum"
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
-                      className="w-full rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900/80 pl-10 pr-10 py-2.5 text-sm text-zinc-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#b8862d]/40"
+                      className="w-full rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900/80 pl-10 pr-10 py-2.5 text-sm text-zinc-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#16a34a]/40"
                     />
                     <button
                       type="button"

@@ -276,7 +276,7 @@ export function SavingsView({
       {showNewGoal && (
         <form
           onSubmit={handleCreateGoal}
-          className="rounded-2xl bg-[#f8f8f7] dark:bg-[#1a1c20] border border-[#b8862d]/40 p-5 shadow-sm space-y-4"
+          className="rounded-2xl bg-[#f8f8f7] dark:bg-[#1a1c20] border border-[#16a34a]/40 p-5 shadow-sm space-y-4"
         >
           <h2 className="text-base font-bold text-slate-900 dark:text-white">
             Créer une nouvelle épargne
@@ -292,7 +292,7 @@ export function SavingsView({
                 placeholder="Ex : Tontine, Voyage, Urgence..."
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3.5 py-2 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-teal-500/40"
+                className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3.5 py-2 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
               />
             </div>
             <div>
@@ -306,7 +306,7 @@ export function SavingsView({
                 placeholder="0"
                 value={currentAmount}
                 onChange={(e) => setCurrentAmount(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3.5 py-2 text-sm tabular-nums text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-teal-500/40"
+                className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3.5 py-2 text-sm tabular-nums text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
               />
             </div>
             <div>
@@ -318,7 +318,7 @@ export function SavingsView({
                 placeholder="Ex : Salaire, Espèces..."
                 value={initialSource}
                 onChange={(e) => setInitialSource(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3.5 py-2 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-teal-500/40"
+                className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3.5 py-2 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
               />
             </div>
             <div>
@@ -332,7 +332,7 @@ export function SavingsView({
                 placeholder="Laisser vide si libre"
                 value={targetAmount}
                 onChange={(e) => setTargetAmount(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3.5 py-2 text-sm tabular-nums text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-teal-500/40"
+                className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3.5 py-2 text-sm tabular-nums text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
               />
             </div>
           </div>
@@ -360,7 +360,7 @@ export function SavingsView({
                     onClick={() => setIcon(ic)}
                     className={`p-1.5 rounded-lg border transition-colors cursor-pointer ${
                       icon === ic
-                        ? 'border-teal-600 bg-teal-50 dark:bg-teal-500/20 text-teal-700 dark:text-teal-300'
+                        ? 'border-emerald-600 bg-emerald-50 dark:bg-emerald-600/20 text-emerald-700 dark:text-emerald-300'
                         : 'border-slate-200 dark:border-slate-700 text-slate-500'
                     }`}
                   >
@@ -569,7 +569,7 @@ export function SavingsView({
                         className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
                           copiedGoalId === goal.id
                             ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
-                            : 'bg-indigo-500/15 text-indigo-700 hover:bg-indigo-500/25 dark:text-indigo-300'
+                            : 'bg-emerald-500/15 text-emerald-700 hover:bg-emerald-500/25 dark:text-emerald-400'
                         }`}
                         title="Copier le lien privé"
                       >
@@ -595,7 +595,7 @@ export function SavingsView({
                         )}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="p-1.5 rounded-lg text-slate-400 hover:text-teal-600 hover:bg-teal-50 dark:hover:bg-teal-500/15 transition-colors"
+                        className="p-1.5 rounded-lg text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-500/15 transition-colors"
                         title="Ouvrir le lien partagé"
                       >
                         <ExternalLink className="w-4 h-4" />
@@ -774,7 +774,7 @@ export function SavingsView({
                             {formatDateFR(dep.date)} • {dep.note || dep.title}
                           </span>
                           <div className="flex items-center gap-2 shrink-0">
-                            <span className="font-bold tabular-nums text-indigo-600 dark:text-indigo-400">
+                            <span className="font-bold tabular-nums text-emerald-600 dark:text-emerald-400">
                               {dep.amount >= 0 ? '+' : '−'}
                               {formatMoney(Math.abs(dep.amount), currency)}
                             </span>
@@ -808,7 +808,7 @@ export function SavingsView({
                     onChange={(e) =>
                       setContribSources((prev) => ({ ...prev, [goal.id]: e.target.value }))
                     }
-                    className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 px-3 py-1.5 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-teal-500/40"
+                    className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 px-3 py-1.5 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
                   />
                   <div className="flex items-center gap-2">
                     <input
@@ -820,7 +820,7 @@ export function SavingsView({
                       onChange={(e) =>
                         setContribAmounts((prev) => ({ ...prev, [goal.id]: e.target.value }))
                       }
-                      className="flex-1 min-w-0 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 px-3 py-1.5 text-xs tabular-nums text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-teal-500/40"
+                      className="flex-1 min-w-0 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 px-3 py-1.5 text-xs tabular-nums text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
                     />
                     <button
                       type="button"

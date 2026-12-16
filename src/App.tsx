@@ -339,7 +339,7 @@ export function App() {
             <button
               type="button"
               onClick={() => openAuth('login')}
-              className="w-full flex items-center gap-2.5 p-2.5 rounded-xl bg-slate-100/80 dark:bg-slate-800/80 border border-indigo-300/60 dark:border-indigo-500/35 hover:border-indigo-500 text-left transition-colors cursor-pointer"
+              className="w-full flex items-center gap-2.5 p-2.5 rounded-xl bg-slate-100/80 dark:bg-slate-800/80 border border-emerald-400/60 dark:border-emerald-500/35 hover:border-emerald-600 text-left transition-colors cursor-pointer"
             >
               <span className="w-9 h-9 rounded-xl bg-dark-gold text-white text-xs font-extrabold flex items-center justify-center shrink-0">
                 {initials}
@@ -357,7 +357,7 @@ export function App() {
             <button
               type="button"
               onClick={() => openAuth('signup')}
-              className="w-full flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl border border-indigo-300 dark:border-indigo-500/40 bg-indigo-50 dark:bg-indigo-500/15 hover:bg-indigo-100 dark:hover:bg-indigo-500/25 text-indigo-700 dark:text-indigo-300 text-xs font-bold transition-colors cursor-pointer"
+              className="w-full flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl border border-emerald-400 dark:border-emerald-500/40 bg-indigo-50 dark:bg-emerald-500/15 hover:bg-indigo-100 dark:hover:bg-emerald-500/25 text-emerald-700 dark:text-emerald-400 text-xs font-bold transition-colors cursor-pointer"
             >
               <UserPlus className="w-4 h-4" />
               Créer un compte / Connexion
@@ -368,7 +368,7 @@ export function App() {
             <div className="rounded-xl bg-slate-100/80 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-800 p-2.5 space-y-1.5">
               <div className="flex items-center justify-between text-[11px] font-semibold text-slate-600 dark:text-slate-400">
                 <span className="inline-flex items-center gap-1">
-                  <Cloud className="w-3.5 h-3.5 text-indigo-500" />
+                  <Cloud className="w-3.5 h-3.5 text-emerald-600" />
                   Mode invité
                 </span>
                 <span
@@ -384,7 +384,7 @@ export function App() {
                 <button
                   type="button"
                   onClick={handleCopyCode}
-                  className="p-1 rounded text-slate-500 hover:text-indigo-600 cursor-pointer"
+                  className="p-1 rounded text-slate-500 hover:text-emerald-600 cursor-pointer"
                   title="Copier mon code invité"
                 >
                   {codeCopied ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
@@ -393,7 +393,7 @@ export function App() {
               <button
                 type="button"
                 onClick={() => setShowRestoreBox((v) => !v)}
-                className="text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer"
+                className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 hover:underline cursor-pointer"
               >
                 {showRestoreBox ? 'Fermer' : 'Entrer un code existant'}
               </button>
@@ -416,7 +416,7 @@ export function App() {
                 </form>
               )}
               {restoreMsg && (
-                <p className="text-[11px] font-semibold text-indigo-600 dark:text-indigo-400">
+                <p className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
                   {restoreMsg}
                 </p>
               )}
@@ -514,7 +514,7 @@ export function App() {
                 value={state.currency}
                 onChange={(e) => setCurrency(e.target.value as CurrencyCode)}
                 aria-label="Devise"
-                className="rounded-xl surface-panel border px-2.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 cursor-pointer"
+                className="rounded-xl surface-panel border px-2.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 cursor-pointer"
               >
                 {Object.values(CURRENCIES).map((c) => (
                   <option key={c.code} value={c.code}>
@@ -528,7 +528,7 @@ export function App() {
                 <button
                   type="button"
                   onClick={() => openAuth('login')}
-                  className="inline-flex items-center gap-2 pl-1.5 pr-3 py-1.5 rounded-xl border border-indigo-300 dark:border-indigo-500/40 surface-panel hover:border-indigo-500 transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-2 pl-1.5 pr-3 py-1.5 rounded-xl border border-emerald-400 dark:border-emerald-500/40 surface-panel hover:border-emerald-600 transition-colors cursor-pointer"
                   title="Mon Compte"
                 >
                   <span className="w-6 h-6 rounded-lg bg-dark-gold text-white text-[11px] font-extrabold flex items-center justify-center">
@@ -553,7 +553,7 @@ export function App() {
                 <button
                   type="button"
                   onClick={() => setShowMobileSync((v) => !v)}
-                  className="lg:hidden p-2 rounded-xl surface-panel border text-indigo-600 dark:text-indigo-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                  className="lg:hidden p-2 rounded-xl surface-panel border text-emerald-600 dark:text-emerald-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
                   aria-label="Synchronisation Cloud"
                   title="Code invité"
                 >
@@ -568,7 +568,7 @@ export function App() {
                 aria-label="Changer de thème"
                 title={state.darkMode ? 'Mode clair' : 'Mode sombre'}
               >
-                {state.darkMode ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-indigo-600" />}
+                {state.darkMode ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-emerald-600" />}
               </button>
 
               {(state.transactions.length > 0 || state.goals.length > 0 || state.budgets.length > 0 || (state.surveys ?? []).length > 0) && (
@@ -599,7 +599,7 @@ export function App() {
             <div className="lg:hidden max-w-7xl mx-auto mt-3 rounded-2xl surface-panel border p-3.5 shadow-md space-y-2.5">
               <div className="flex items-center justify-between text-xs">
                 <span className="inline-flex items-center gap-1.5 font-bold text-slate-800 dark:text-slate-100">
-                  <Cloud className="w-4 h-4 text-indigo-500" />
+                  <Cloud className="w-4 h-4 text-emerald-600" />
                   Synchronisation multi-appareils
                 </span>
                 <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
@@ -617,7 +617,7 @@ export function App() {
                 <button
                   type="button"
                   onClick={handleCopyCode}
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 dark:text-indigo-400 cursor-pointer"
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-600 dark:text-emerald-400 cursor-pointer"
                 >
                   {codeCopied ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
                   {codeCopied ? 'Copié' : 'Copier'}
@@ -640,7 +640,7 @@ export function App() {
                 </button>
               </form>
               {restoreMsg && (
-                <p className="text-xs font-semibold text-indigo-600 dark:text-indigo-400">
+                <p className="text-xs font-semibold text-emerald-600 dark:text-emerald-400">
                   {restoreMsg}
                 </p>
               )}

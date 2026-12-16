@@ -95,7 +95,7 @@ function resolveOrCreateGoal(
       name: cleanNewName,
       targetAmount: 0,
       currentAmount: 0,
-      color: catMeta.color || '#b8862d',
+      color: catMeta.color || '#16a34a',
       icon: catMeta.icon || 'PiggyBank',
     });
     return { nextGoals, resolvedGoalId: newId, goalName: cleanNewName };
@@ -124,7 +124,7 @@ function resolveOrCreateGoal(
     name: defaultName,
     targetAmount: 0,
     currentAmount: 0,
-    color: catMeta.color || '#b8862d',
+    color: catMeta.color || '#16a34a',
     icon: catMeta.icon || 'PiggyBank',
   });
   return { nextGoals, resolvedGoalId: defaultId, goalName: defaultName };

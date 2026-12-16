@@ -159,7 +159,7 @@ export function TransactionsView({
       </div>
 
       {importMessage && (
-        <div className="px-4 py-3 rounded-xl bg-[#b8862d]/15 border border-[#b8862d]/30 text-xs font-semibold text-[#855e17] dark:text-[#e2be6b]">
+        <div className="px-4 py-3 rounded-xl bg-[#16a34a]/15 border border-[#16a34a]/30 text-xs font-semibold text-[#855e17] dark:text-[#4ade80]">
           {importMessage}
         </div>
       )}
@@ -175,7 +175,7 @@ export function TransactionsView({
               placeholder="Rechercher un libellé, une catégorie ou une note..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full pl-10 pr-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/70 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-teal-500/40"
+              className="w-full pl-10 pr-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/70 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
             />
           </div>
 
@@ -183,7 +183,7 @@ export function TransactionsView({
           <select
             value={categoryFilter}
             onChange={(e) => setCategoryFilter(e.target.value)}
-            className="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/70 px-3.5 py-2 text-sm text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-500/40"
+            className="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/70 px-3.5 py-2 text-sm text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
           >
             <option value="all">Toutes les catégories</option>
             {CATEGORIES.map((c) => (
@@ -197,7 +197,7 @@ export function TransactionsView({
           <select
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
-            className="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/70 px-3.5 py-2 text-sm text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-500/40"
+            className="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/70 px-3.5 py-2 text-sm text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
           >
             <option value="date-desc">Plus récentes</option>
             <option value="date-asc">Plus anciennes</option>
@@ -243,7 +243,7 @@ export function TransactionsView({
               −{formatMoney(totals.expense, currency)}
             </span>
             {totals.savings !== 0 && (
-              <span className="font-semibold text-indigo-600 dark:text-indigo-400">
+              <span className="font-semibold text-emerald-600 dark:text-emerald-400">
                 ↗ {formatMoney(totals.savings, currency)}
               </span>
             )}
@@ -288,7 +288,7 @@ export function TransactionsView({
                             tx.type === 'income'
                               ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
                               : tx.type === 'savings'
-                              ? 'bg-indigo-500/15 text-indigo-700 dark:text-indigo-300'
+                              ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400'
                               : 'bg-rose-500/15 text-rose-700 dark:text-rose-300'
                           }`}
                         >
@@ -312,7 +312,7 @@ export function TransactionsView({
                         tx.type === 'income'
                           ? 'text-emerald-600 dark:text-emerald-400'
                           : tx.type === 'savings'
-                          ? 'text-indigo-600 dark:text-indigo-400'
+                          ? 'text-emerald-600 dark:text-emerald-400'
                           : 'text-rose-600 dark:text-rose-400'
                       }`}
                     >
@@ -328,7 +328,7 @@ export function TransactionsView({
                       <button
                         type="button"
                         onClick={() => onEdit(tx)}
-                        className="p-1.5 rounded-lg text-slate-500 hover:text-teal-700 hover:bg-teal-50 dark:text-slate-300 dark:hover:bg-teal-500/15 transition-colors cursor-pointer"
+                        className="p-1.5 rounded-lg text-slate-500 hover:text-emerald-700 hover:bg-emerald-50 dark:text-slate-300 dark:hover:bg-emerald-500/15 transition-colors cursor-pointer"
                         title="Modifier"
                       >
                         <Edit3 className="w-4 h-4" />

@@ -222,7 +222,7 @@ export function TransactionModal({
               {editingTransaction ? 'Modifier l’opération' : 'Nouvelle opération'}
             </h2>
             {isWithdrawal && type === 'savings' && (
-              <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#b8862d]/20 text-[#7c5714] dark:text-[#e2be6b]">
+              <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#16a34a]/20 text-[#7c5714] dark:text-[#4ade80]">
                 Retrait d’épargne
               </span>
             )}
@@ -307,7 +307,7 @@ export function TransactionModal({
                   placeholder="0"
                   value={amount}
                   onChange={(e) => setAmount(e.target.value)}
-                  className="w-full rounded-xl surface-input border px-4 py-2.5 pr-14 text-lg font-extrabold tabular-nums text-zinc-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#b8862d]/50"
+                  className="w-full rounded-xl surface-input border px-4 py-2.5 pr-14 text-lg font-extrabold tabular-nums text-zinc-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#16a34a]/50"
                 />
                 <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-zinc-500 dark:text-zinc-400">
                   {symbol}
@@ -324,7 +324,7 @@ export function TransactionModal({
                 required
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
-                className="w-full rounded-xl surface-input border px-4 py-2.5 text-sm font-semibold text-zinc-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#b8862d]/50"
+                className="w-full rounded-xl surface-input border px-4 py-2.5 text-sm font-semibold text-zinc-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#16a34a]/50"
               />
             </div>
           </div>
@@ -346,7 +346,7 @@ export function TransactionModal({
               }
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              className="w-full rounded-xl surface-input border px-4 py-2.5 text-sm text-zinc-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#b8862d]/50"
+              className="w-full rounded-xl surface-input border px-4 py-2.5 text-sm text-zinc-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#16a34a]/50"
             />
           </div>
 
@@ -365,7 +365,7 @@ export function TransactionModal({
                     onClick={() => setCategory(cat.id)}
                     className={`flex items-center gap-2.5 px-3 py-2 rounded-xl border text-left text-xs font-bold transition-all cursor-pointer ${
                       selected
-                        ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-500/15 text-indigo-700 dark:text-indigo-300'
+                        ? 'border-emerald-600 bg-indigo-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-400'
                         : 'surface-input text-slate-700 dark:text-slate-300 hover:opacity-90'
                     }`}
                   >
@@ -423,7 +423,7 @@ export function TransactionModal({
                     placeholder="0"
                     value={splitSavedStr}
                     onChange={(e) => setSplitSavedStr(e.target.value)}
-                    className="w-full rounded-xl surface-input border px-3 py-2 text-sm font-extrabold tabular-nums text-indigo-700 dark:text-indigo-300 focus:outline-none focus:ring-2 focus:ring-indigo-500/40"
+                    className="w-full rounded-xl surface-input border px-3 py-2 text-sm font-extrabold tabular-nums text-emerald-700 dark:text-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
                   />
                 </div>
 
@@ -452,7 +452,7 @@ export function TransactionModal({
                   <select
                     value={splitSavingsCat}
                     onChange={(e) => setSplitSavingsCat(e.target.value)}
-                    className="w-full rounded-xl surface-input border px-3 py-2 text-xs font-semibold text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#b8862d]/50 cursor-pointer"
+                    className="w-full rounded-xl surface-input border px-3 py-2 text-xs font-semibold text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#16a34a]/50 cursor-pointer"
                   >
                     {savingsTypeCategories.map((cat) => (
                       <option key={cat.id} value={cat.id}>
@@ -470,7 +470,7 @@ export function TransactionModal({
                     <select
                       value={splitGoalChoice}
                       onChange={(e) => setSplitGoalChoice(e.target.value)}
-                      className="w-full rounded-xl surface-input border px-3 py-2 text-xs font-semibold text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#b8862d]/50 cursor-pointer"
+                      className="w-full rounded-xl surface-input border px-3 py-2 text-xs font-semibold text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#16a34a]/50 cursor-pointer"
                     >
                       {goals.map((g) => (
                         <option key={g.id} value={g.id}>
@@ -488,7 +488,7 @@ export function TransactionModal({
                       onChange={(e) => setSplitNewGoalName(e.target.value)}
                       className={`${
                         goals.length > 0 ? 'mt-2' : ''
-                      } w-full rounded-xl surface-input border px-3 py-2 text-xs font-semibold text-zinc-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#b8862d]/50`}
+                      } w-full rounded-xl surface-input border px-3 py-2 text-xs font-semibold text-zinc-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#16a34a]/50`}
                     />
                   )}
                 </div>
@@ -506,7 +506,7 @@ export function TransactionModal({
                 <select
                   value={goalId}
                   onChange={(e) => setGoalId(e.target.value)}
-                  className="w-full rounded-xl surface-input border px-4 py-2.5 text-sm text-zinc-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#b8862d]/50"
+                  className="w-full rounded-xl surface-input border px-4 py-2.5 text-sm text-zinc-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#16a34a]/50"
                 >
                   {goals.map((g) => (
                     <option key={g.id} value={g.id}>
@@ -524,7 +524,7 @@ export function TransactionModal({
                   placeholder="Nom de la nouvelle épargne (ex : Voyage, Urgence...)"
                   value={newGoalName}
                   onChange={(e) => setNewGoalName(e.target.value)}
-                  className="w-full rounded-xl surface-input border px-4 py-2.5 text-sm text-zinc-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#b8862d]/50"
+                  className="w-full rounded-xl surface-input border px-4 py-2.5 text-sm text-zinc-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#16a34a]/50"
                 />
               )}
             </div>
@@ -554,7 +554,7 @@ export function TransactionModal({
               }
               value={note}
               onChange={(e) => setNote(e.target.value)}
-              className="w-full rounded-xl surface-input border px-4 py-2 text-sm text-zinc-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#b8862d]/50"
+              className="w-full rounded-xl surface-input border px-4 py-2 text-sm text-zinc-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#16a34a]/50"
             />
           </div>
 

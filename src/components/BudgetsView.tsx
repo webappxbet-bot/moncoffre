@@ -84,7 +84,7 @@ export function BudgetsView({
         <p className="text-sm text-slate-500 dark:text-slate-400">
           Fixez des plafonds mensuels pour maîtriser vos dépenses.
           {selectedMonth === 'all' && activeMonthsCount > 1 && (
-            <span className="ml-1 font-semibold text-[#9a6f1e] dark:text-[#d4a84f]">
+            <span className="ml-1 font-semibold text-[#15803d] dark:text-[#4ade80]">
               (Vue globale ajustée sur {activeMonthsCount} mois d’activité)
             </span>
           )}
@@ -178,7 +178,7 @@ export function BudgetsView({
                         if (e.key === 'Escape') setEditingCat(null);
                       }}
                       placeholder={`Mensuel (${symbol})`}
-                      className="w-28 rounded-lg border border-teal-500 bg-slate-50 dark:bg-slate-800 px-2.5 py-1 text-xs font-semibold tabular-nums text-slate-900 dark:text-white focus:outline-none"
+                      className="w-28 rounded-lg border border-emerald-600 bg-slate-50 dark:bg-slate-800 px-2.5 py-1 text-xs font-semibold tabular-nums text-slate-900 dark:text-white focus:outline-none"
                     />
                     <button
                       type="button"

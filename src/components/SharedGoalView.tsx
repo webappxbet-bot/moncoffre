@@ -122,7 +122,7 @@ export function SharedGoalView({ goalId }: SharedGoalViewProps) {
   if (loading) {
     return (
       <div className="min-h-screen bg-[#f4f7f6] dark:bg-[#071112] flex items-center justify-center p-6">
-        <div className="flex items-center gap-2 text-sm font-semibold text-teal-700 dark:text-teal-300">
+        <div className="flex items-center gap-2 text-sm font-semibold text-emerald-700 dark:text-emerald-300">
           <RefreshCw className="w-4 h-4 animate-spin" />
           Chargement de l’épargne partagée...
         </div>
@@ -134,7 +134,7 @@ export function SharedGoalView({ goalId }: SharedGoalViewProps) {
     return (
       <div className="min-h-screen bg-[#f4f7f6] dark:bg-[#071112] flex items-center justify-center p-6">
         <div className="max-w-md w-full rounded-2xl bg-white dark:bg-[#0d191b] border border-teal-900/10 p-6 text-center space-y-2 shadow-sm">
-          <Lock className="w-8 h-8 text-teal-600 mx-auto" />
+          <Lock className="w-8 h-8 text-emerald-600 mx-auto" />
           <h1 className="text-base font-bold text-slate-900 dark:text-white">
             Épargne introuvable
           </h1>
@@ -158,7 +158,7 @@ export function SharedGoalView({ goalId }: SharedGoalViewProps) {
       <div className="w-full max-w-lg space-y-5">
         {/* Privacy + Live status badge */}
         <div className="flex flex-wrap items-center justify-center gap-2">
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 text-xs font-semibold border border-indigo-500/30">
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 text-xs font-semibold border border-emerald-500/30">
             <Lock className="w-3.5 h-3.5" />
             Accès restreint — Uniquement cette épargne
           </span>
@@ -252,7 +252,7 @@ export function SharedGoalView({ goalId }: SharedGoalViewProps) {
 
           <div className="p-6 space-y-3">
             <h2 className="text-xs font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-400 flex items-center gap-1.5">
-              <PiggyBank className="w-4 h-4 text-[#b8862d]" />
+              <PiggyBank className="w-4 h-4 text-[#16a34a]" />
               Historique de cette épargne
             </h2>
 
@@ -273,7 +273,7 @@ export function SharedGoalView({ goalId }: SharedGoalViewProps) {
                       </p>
                       <p className="text-xs text-slate-400">{formatDateFR(dep.date)}</p>
                     </div>
-                    <span className="font-bold text-[#9a6f1e] dark:text-[#e2be6b] tabular-nums shrink-0">
+                    <span className="font-bold text-[#15803d] dark:text-[#4ade80] tabular-nums shrink-0">
                       {dep.amount >= 0 ? '+' : '−'}
                       {formatMoney(Math.abs(dep.amount), data.currency)}
                     </span>

@@ -417,7 +417,7 @@ export function DashboardView({
               value={quickDate}
               onChange={(e) => setQuickDate(e.target.value)}
               aria-label="Date de l’opération"
-              className="rounded-xl surface-input border px-2.5 py-1.5 text-xs font-semibold text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/40"
+              className="rounded-xl surface-input border px-2.5 py-1.5 text-xs font-semibold text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
             />
           </div>
         </div>
@@ -436,7 +436,7 @@ export function DashboardView({
                 }
                 value={quickAmount}
                 onChange={(e) => setQuickAmount(e.target.value)}
-                className="w-full rounded-xl surface-input border px-3.5 py-2.5 pr-14 text-sm font-bold tabular-nums text-zinc-900 dark:text-white placeholder:text-zinc-500 dark:placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-[#b8862d]/50"
+                className="w-full rounded-xl surface-input border px-3.5 py-2.5 pr-14 text-sm font-bold tabular-nums text-zinc-900 dark:text-white placeholder:text-zinc-500 dark:placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-[#16a34a]/50"
               />
               <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-zinc-500 dark:text-zinc-400">
                 {symbol}
@@ -448,7 +448,7 @@ export function DashboardView({
                 value={quickCategory}
                 onChange={(e) => setQuickCategory(e.target.value)}
                 aria-label="Type / Catégorie"
-                className="w-full rounded-xl surface-input border px-3.5 py-2.5 text-sm font-medium text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#b8862d]/50 cursor-pointer"
+                className="w-full rounded-xl surface-input border px-3.5 py-2.5 text-sm font-medium text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#16a34a]/50 cursor-pointer"
               >
                 {quickCategories.map((cat) => (
                   <option key={cat.id} value={cat.id}>
@@ -464,7 +464,7 @@ export function DashboardView({
                   <select
                     value={quickGoalChoice}
                     onChange={(e) => setQuickGoalChoice(e.target.value)}
-                    className="w-1/2 rounded-xl surface-input border px-3 py-2.5 text-sm font-medium text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#b8862d]/50 cursor-pointer"
+                    className="w-1/2 rounded-xl surface-input border px-3 py-2.5 text-sm font-medium text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#16a34a]/50 cursor-pointer"
                   >
                     {goals.map((g) => (
                       <option key={g.id} value={g.id}>
@@ -480,7 +480,7 @@ export function DashboardView({
                     placeholder="Nom épargne (ex : Voyage)"
                     value={newGoalName}
                     onChange={(e) => setNewGoalName(e.target.value)}
-                    className="flex-1 min-w-0 rounded-xl surface-input border px-3 py-2.5 text-sm text-zinc-900 dark:text-white placeholder:text-zinc-500 dark:placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-[#b8862d]/50"
+                    className="flex-1 min-w-0 rounded-xl surface-input border px-3 py-2.5 text-sm text-zinc-900 dark:text-white placeholder:text-zinc-500 dark:placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-[#16a34a]/50"
                   />
                 )}
               </div>
@@ -495,7 +495,7 @@ export function DashboardView({
                   }
                   value={quickDetail}
                   onChange={(e) => setQuickDetail(e.target.value)}
-                  className="w-full rounded-xl surface-input border px-3.5 py-2.5 text-sm text-zinc-900 dark:text-white placeholder:text-zinc-500 dark:placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-[#b8862d]/50"
+                  className="w-full rounded-xl surface-input border px-3.5 py-2.5 text-sm text-zinc-900 dark:text-white placeholder:text-zinc-500 dark:placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-[#16a34a]/50"
                 />
               </div>
             )}
@@ -552,7 +552,7 @@ export function DashboardView({
                     placeholder="0"
                     value={splitSavedStr}
                     onChange={(e) => handleSavedOnIncomeChange(e.target.value)}
-                    className="w-full rounded-xl surface-input border px-3 py-2 text-sm font-extrabold tabular-nums text-indigo-700 dark:text-indigo-300 focus:outline-none focus:ring-2 focus:ring-indigo-500/40"
+                    className="w-full rounded-xl surface-input border px-3 py-2 text-sm font-extrabold tabular-nums text-emerald-700 dark:text-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
                   />
                 </div>
 
@@ -581,7 +581,7 @@ export function DashboardView({
                   <select
                     value={splitSavingsCat}
                     onChange={(e) => setSplitSavingsCat(e.target.value)}
-                    className="w-full rounded-xl surface-input border px-3 py-2 text-xs font-semibold text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 cursor-pointer"
+                    className="w-full rounded-xl surface-input border px-3 py-2 text-xs font-semibold text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 cursor-pointer"
                   >
                     {savingsTypeCategories.map((cat) => (
                       <option key={cat.id} value={cat.id}>
@@ -603,7 +603,7 @@ export function DashboardView({
                         onChange={(e) => setSplitGoalChoice(e.target.value)}
                         className={`${
                           showSplitNewGoal ? 'w-1/2' : 'w-full'
-                        } rounded-xl surface-input border px-2.5 py-2 text-xs font-semibold text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 cursor-pointer`}
+                        } rounded-xl surface-input border px-2.5 py-2 text-xs font-semibold text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 cursor-pointer`}
                       >
                         {goals.map((g) => (
                           <option key={g.id} value={g.id}>
@@ -619,7 +619,7 @@ export function DashboardView({
                         placeholder="Créer un nom (ex : Tontine)"
                         value={splitNewGoalName}
                         onChange={(e) => setSplitNewGoalName(e.target.value)}
-                        className="flex-1 min-w-0 rounded-xl surface-input border px-2.5 py-2 text-xs font-semibold text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/40"
+                        className="flex-1 min-w-0 rounded-xl surface-input border px-2.5 py-2 text-xs font-semibold text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
                       />
                     )}
                   </div>
@@ -727,7 +727,7 @@ export function DashboardView({
             <button
               type="button"
               onClick={() => onNavigate('transactions')}
-              className="inline-flex items-center gap-1 text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer"
+              className="inline-flex items-center gap-1 text-xs font-bold text-emerald-600 dark:text-emerald-400 hover:underline cursor-pointer"
             >
               Tout voir <ArrowRight className="w-3.5 h-3.5" />
             </button>
@@ -774,7 +774,7 @@ export function DashboardView({
                           {tx.note ? ` • ${tx.note}` : ''}
                         </p>
                         {tx.type === 'income' && linkedSplit && (
-                          <p className="mt-1 inline-flex flex-wrap items-center gap-1.5 text-[11px] font-bold px-2 py-0.5 rounded-md bg-indigo-50 dark:bg-indigo-500/15 text-indigo-700 dark:text-indigo-300">
+                          <p className="mt-1 inline-flex flex-wrap items-center gap-1.5 text-[11px] font-bold px-2 py-0.5 rounded-md bg-indigo-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-400">
                             <span>Gardé : {formatMoney(keptOnThisIncome, currency)}</span>
                             <span>•</span>
                             <span>
@@ -807,7 +807,7 @@ export function DashboardView({
                       <button
                         type="button"
                         onClick={() => onEditTransaction(tx)}
-                        className="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:text-indigo-300 dark:hover:bg-indigo-500/15 transition-colors cursor-pointer"
+                        className="p-1.5 rounded-lg text-slate-400 hover:text-emerald-600 hover:bg-indigo-50 dark:hover:text-emerald-400 dark:hover:bg-emerald-500/15 transition-colors cursor-pointer"
                         title="Modifier (montant, épargné dessus, gardé...)"
                         aria-label="Modifier"
                       >
@@ -839,7 +839,7 @@ export function DashboardView({
             <button
               type="button"
               onClick={() => onNavigate('savings')}
-              className="inline-flex items-center gap-1 text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer"
+              className="inline-flex items-center gap-1 text-xs font-bold text-emerald-600 dark:text-emerald-400 hover:underline cursor-pointer"
             >
               Gérer & partager <ArrowRight className="w-3.5 h-3.5" />
             </button>
@@ -863,7 +863,7 @@ export function DashboardView({
                         {goal.name}
                       </span>
                       <div className="flex items-center gap-1.5 shrink-0">
-                        <span className="font-extrabold text-indigo-600 dark:text-indigo-400 tabular-nums">
+                        <span className="font-extrabold text-emerald-600 dark:text-emerald-400 tabular-nums">
                           {formatMoney(goal.currentAmount, currency)}
                         </span>
                         <button
