@@ -48,11 +48,16 @@ export interface CategoryBudget {
 
 export interface SavingsSurvey {
   id: string;
+  goalId?: string;
+  goalName?: string;
   title: string;
   description?: string;
+  questions?: string[];
+  amountPrompt?: string;
   suggestedAmounts: number[];
   currency: CurrencyCode;
   validated: boolean;
+  hidden?: boolean;
   createdAt: string;
 }
 

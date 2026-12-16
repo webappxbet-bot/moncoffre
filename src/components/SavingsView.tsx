@@ -5,7 +5,10 @@ import {
   Check,
   CheckCircle2,
   ClipboardList,
+  Edit2,
   ExternalLink,
+  Eye,
+  EyeOff,
   PiggyBank,
   Plus,
   Share2,
@@ -31,16 +34,22 @@ interface SavingsViewProps {
   surveys: SavingsSurvey[];
   currency: CurrencyCode;
   onAddGoal: (goal: Omit<SavingsGoal, 'id'>, initialSource?: string) => ActionResult;
+  onUpdateGoal: (id: string, updates: Partial<SavingsGoal>) => void;
   onDeleteGoal: (id: string) => void;
   onContributeGoal: (goalId: string, amount: number, source?: string) => ActionResult;
   onDeleteTransaction: (id: string) => void;
   onAddSurvey: (input: {
+    goalId?: string;
+    goalName?: string;
     title: string;
     description?: string;
+    questions?: string[];
+    amountPrompt?: string;
     suggestedAmounts: number[];
     validated?: boolean;
   }) => ActionResult;
   onToggleSurveyValidated: (id: string) => void;
+  onToggleSurveyHidden: (id: string) => void;
   onDeleteSurvey: (id: string) => void;
 }
 
@@ -54,20 +63,48 @@ export function SavingsView({
   surveys,
   currency,
   onAddGoal,
+  onUpdateGoal,
   onDeleteGoal,
   onContributeGoal,
   onDeleteTransaction,
   onAddSurvey,
   onToggleSurveyValidated,
+  onToggleSurveyHidden,
   onDeleteSurvey,
 }: SavingsViewProps) {
   const [showNewGoal, setShowNewGoal] = useState(false);
+  const [editingGoalId, setEditingGoalId] = useState<string | null>(null);
+  const [editingGoalName, setEditingGoalName] = useState('');
   const [showNewSurvey, setShowNewSurvey] = useState(false);
+  const [surveyGoalId, setSurveyGoalId] = useState<string>('');
   const [surveyTitle, setSurveyTitle] = useState('');
   const [surveyDesc, setSurveyDesc] = useState('');
+  const [surveyQuestions, setSurveyQuestions] = useState<string[]>([
+    'Souhaitez-vous participer à cette épargne ?',
+  ]);
+  const [surveyAmountPrompt, setSurveyAmountPrompt] = useState('Combien ?');
   const [surveySuggestions, setSurveySuggestions] = useState('5000, 10000, 25000');
   const [surveyValidatedNow, setSurveyValidatedNow] = useState(true);
+  const [showHiddenSurveys, setShowHiddenSurveys] = useState(false);
   const [copiedSurveyId, setCopiedSurveyId] = useState<string | null>(null);
+  const [goalViewMode, setGoalViewMode] = useState<'list' | 'grid'>('list');
+
+  const sortedGoals = useMemo(() => {
+    const latestDateByGoal = new Map<string, string>();
+    for (const tx of allTransactions) {
+      if (tx.type !== 'savings' || !tx.goalId) continue;
+      const prev = latestDateByGoal.get(tx.goalId);
+      if (!prev || tx.date > prev) {
+        latestDateByGoal.set(tx.goalId, tx.date);
+      }
+    }
+    return [...goals]
+      .map((goal) => ({
+        goal,
+        latestDate: latestDateByGoal.get(goal.id) ?? goal.deadline ?? '',
+      }))
+      .sort((a, b) => b.latestDate.localeCompare(a.latestDate));
+  }, [goals, allTransactions]);
   const [name, setName] = useState('');
   const [targetAmount, setTargetAmount] = useState('');
   const [currentAmount, setCurrentAmount] = useState('');
@@ -356,10 +393,10 @@ export function SavingsView({
         </form>
       )}
 
-      {/* Goals Grid */}
+      {/* Goals List / Grid sorted by date */}
       {goals.length === 0 ? (
         <div className="rounded-2xl surface-panel border p-12 text-center">
-          <PiggyBank className="w-10 h-10 text-indigo-600 dark:text-indigo-400 mx-auto mb-3" />
+          <PiggyBank className="w-10 h-10 text-emerald-600 dark:text-emerald-400 mx-auto mb-3" />
           <h3 className="text-base font-bold text-slate-900 dark:text-white">
             Aucune épargne créée pour le moment
           </h3>
@@ -368,8 +405,45 @@ export function SavingsView({
           </p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-          {goals.map((goal) => {
+        <div className="space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+              Épargnes classées par date ({sortedGoals.length})
+            </span>
+            <div className="inline-flex rounded-xl surface-panel border p-1 text-xs font-bold">
+              <button
+                type="button"
+                onClick={() => setGoalViewMode('list')}
+                className={`px-2.5 py-1 rounded-lg transition-colors cursor-pointer ${
+                  goalViewMode === 'list'
+                    ? 'bg-black text-white dark:bg-white dark:text-black'
+                    : 'text-zinc-500 dark:text-zinc-400'
+                }`}
+              >
+                Liste
+              </button>
+              <button
+                type="button"
+                onClick={() => setGoalViewMode('grid')}
+                className={`px-2.5 py-1 rounded-lg transition-colors cursor-pointer ${
+                  goalViewMode === 'grid'
+                    ? 'bg-black text-white dark:bg-white dark:text-black'
+                    : 'text-zinc-500 dark:text-zinc-400'
+                }`}
+              >
+                Grille
+              </button>
+            </div>
+          </div>
+
+          <div
+            className={
+              goalViewMode === 'list'
+                ? 'space-y-4'
+                : 'grid grid-cols-1 md:grid-cols-2 gap-5'
+            }
+          >
+            {sortedGoals.map(({ goal, latestDate }) => {
             const hasTarget = goal.targetAmount > 0;
             const pct = hasTarget
               ? Math.min(100, Math.round((goal.currentAmount / goal.targetAmount) * 100))
@@ -394,20 +468,92 @@ export function SavingsView({
                       >
                         <CategoryIcon name={goal.icon} className="w-5 h-5" />
                       </span>
-                      <div className="min-w-0">
-                        <h3 className="text-base font-bold text-slate-900 dark:text-white truncate">
-                          {goal.name}
-                        </h3>
-                        {goal.deadline && (
-                          <p className="text-xs text-slate-400 flex items-center gap-1 mt-0.5">
-                            <Calendar className="w-3 h-3" />
-                            Échéance : {formatDateFR(goal.deadline)}
-                          </p>
+                      <div className="min-w-0 flex-1">
+                        {editingGoalId === goal.id ? (
+                          <form
+                            onSubmit={(e) => {
+                              e.preventDefault();
+                              if (editingGoalName.trim()) {
+                                onUpdateGoal(goal.id, { name: editingGoalName.trim() });
+                              }
+                              setEditingGoalId(null);
+                            }}
+                            className="flex items-center gap-1"
+                          >
+                            <input
+                              type="text"
+                              autoFocus
+                              value={editingGoalName}
+                              onChange={(e) => setEditingGoalName(e.target.value)}
+                              className="w-full min-w-0 rounded-lg surface-input border px-2 py-1 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
+                            />
+                            <button
+                              type="submit"
+                              className="p-1 rounded-lg bg-emerald-600 text-white cursor-pointer"
+                              title="Enregistrer le nom"
+                            >
+                              <Check className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setEditingGoalId(null)}
+                              className="p-1 rounded-lg bg-zinc-200 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 cursor-pointer"
+                              title="Annuler"
+                            >
+                              <X className="w-3.5 h-3.5" />
+                            </button>
+                          </form>
+                        ) : (
+                          <div className="flex items-center gap-1.5 min-w-0">
+                            <h3 className="text-base font-bold text-slate-900 dark:text-white truncate">
+                              {goal.name}
+                            </h3>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setEditingGoalId(goal.id);
+                                setEditingGoalName(goal.name);
+                              }}
+                              className="p-1 rounded-md text-zinc-400 hover:text-black dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer shrink-0"
+                              title="Modifier le nom de l’épargne"
+                            >
+                              <Edit2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
                         )}
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 mt-0.5">
+                          {latestDate && (
+                            <p className="text-xs text-zinc-500 dark:text-zinc-400 flex items-center gap-1">
+                              <Calendar className="w-3 h-3" />
+                              {formatDateFR(latestDate)}
+                            </p>
+                          )}
+                          {goal.deadline && (
+                            <p className="text-xs text-slate-400 flex items-center gap-1">
+                              Échéance : {formatDateFR(goal.deadline)}
+                            </p>
+                          )}
+                        </div>
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-1.5 shrink-0">
+                    <div className="flex flex-wrap items-center justify-end gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSurveyGoalId(goal.id);
+                          setSurveyTitle(`Sondage — ${goal.name}`);
+                          setShowNewSurvey(true);
+                          document
+                            .getElementById('surveys-section')
+                            ?.scrollIntoView({ behavior: 'smooth' });
+                        }}
+                        className="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500/15 text-emerald-700 hover:bg-emerald-500/25 dark:text-emerald-300 transition-colors cursor-pointer"
+                        title="Créer un sondage pour cette épargne"
+                      >
+                        <ClipboardList className="w-3.5 h-3.5" />
+                        <span className="hidden sm:inline">Sondage</span>
+                      </button>
                       <button
                         type="button"
                         onClick={() => handleShareGoal(goal)}
@@ -572,29 +718,44 @@ export function SavingsView({
               </div>
             );
           })}
+          </div>
         </div>
       )}
 
       {/* Savings Surveys Section */}
-      <div className="rounded-2xl surface-panel border p-5 shadow-xs space-y-4">
+      <div id="surveys-section" className="rounded-2xl surface-panel border p-5 shadow-xs space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div>
             <h2 className="text-base font-extrabold text-zinc-900 dark:text-white flex items-center gap-2">
               <ClipboardList className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-              Sondages d’épargne par lien
+              Sondages d’épargne (Oui / Non + Combien ?)
             </h2>
             <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
-              Créez un sondage depuis votre compte, validez-le puis envoyez le lien : la personne saisit le montant voulu et cela crée une nouvelle épargne.
+              Associez un sondage à une épargne (ex : Cerena), posez 1 à 3+ questions Oui/Non et la question finale « Combien ? ». Si Oui : elle entre son montant ; si Non : dommage !
             </p>
           </div>
-          <button
-            type="button"
-            onClick={() => setShowNewSurvey((v) => !v)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-dark-gold bg-dark-gold-hover text-xs font-bold shadow-xs transition-colors cursor-pointer shrink-0 self-start sm:self-auto"
-          >
-            <Plus className="w-4 h-4" />
-            Nouveau sondage
-          </button>
+          <div className="flex flex-wrap items-center gap-2 shrink-0 self-start sm:self-auto">
+            {surveys.some((s) => s.hidden) && (
+              <button
+                type="button"
+                onClick={() => setShowHiddenSurveys((v) => !v)}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-zinc-300 dark:border-zinc-700 text-xs font-bold text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 cursor-pointer"
+              >
+                {showHiddenSurveys ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                {showHiddenSurveys
+                  ? 'Cacher les masqués'
+                  : `Masqués (${surveys.filter((s) => s.hidden).length})`}
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setShowNewSurvey((v) => !v)}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-dark-gold bg-dark-gold-hover text-xs font-bold shadow-xs transition-colors cursor-pointer"
+            >
+              <Plus className="w-4 h-4" />
+              Nouveau sondage
+            </button>
+          </div>
         </div>
 
         {showNewSurvey && (
@@ -605,15 +766,23 @@ export function SavingsView({
                 .split(/[,;\s]+/)
                 .map((s) => parseFloat(s.replace(',', '.')))
                 .filter((n) => !Number.isNaN(n) && n > 0);
+              const linkedGoal = goals.find((g) => g.id === surveyGoalId);
               const res = onAddSurvey({
+                goalId: linkedGoal?.id,
+                goalName: linkedGoal?.name,
                 title: surveyTitle,
                 description: surveyDesc,
+                questions: surveyQuestions,
+                amountPrompt: surveyAmountPrompt,
                 suggestedAmounts: parsed,
                 validated: surveyValidatedNow,
               });
               if (res.ok) {
                 setSurveyTitle('');
                 setSurveyDesc('');
+                setSurveyGoalId('');
+                setSurveyQuestions(['Souhaitez-vous participer à cette épargne ?']);
+                setSurveyAmountPrompt('Combien ?');
                 setShowNewSurvey(false);
               }
             }}
@@ -622,20 +791,106 @@ export function SavingsView({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="block text-xs font-semibold text-zinc-600 dark:text-zinc-300 mb-1">
-                  Titre / Question du sondage *
+                  Épargne concernée (ex : Cerena)
+                </label>
+                <select
+                  value={surveyGoalId}
+                  onChange={(e) => {
+                    const gid = e.target.value;
+                    setSurveyGoalId(gid);
+                    const found = goals.find((g) => g.id === gid);
+                    if (found && !surveyTitle.trim()) {
+                      setSurveyTitle(`Sondage — ${found.name}`);
+                    }
+                  }}
+                  className="w-full rounded-xl surface-panel border px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
+                >
+                  <option value="">Nouvelle épargne automatique</option>
+                  {goals.map((g) => (
+                    <option key={g.id} value={g.id}>
+                      {g.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-zinc-600 dark:text-zinc-300 mb-1">
+                  Titre du sondage *
                 </label>
                 <input
                   type="text"
                   required
-                  placeholder="Ex : Cotisation projet, Épargne libre..."
+                  placeholder="Ex : Cerena — Cotisation"
                   value={surveyTitle}
                   onChange={(e) => setSurveyTitle(e.target.value)}
                   className="w-full rounded-xl surface-panel border px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
                 />
               </div>
+            </div>
+
+            {/* Dynamic Oui/Non Questions */}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <label className="text-xs font-semibold text-zinc-600 dark:text-zinc-300">
+                  Questions à répondre par Oui ou Non
+                </label>
+                <button
+                  type="button"
+                  onClick={() => setSurveyQuestions((prev) => [...prev, ''])}
+                  className="text-xs font-bold text-emerald-600 dark:text-emerald-400 hover:underline cursor-pointer"
+                >
+                  + Ajouter une question Oui/Non
+                </button>
+              </div>
+              {surveyQuestions.map((q, idx) => (
+                <div key={idx} className="flex items-center gap-2">
+                  <span className="text-xs font-bold text-zinc-400 w-5 shrink-0">
+                    {idx + 1}.
+                  </span>
+                  <input
+                    type="text"
+                    required
+                    placeholder={`Question ${idx + 1} (réponse Oui / Non)`}
+                    value={q}
+                    onChange={(e) =>
+                      setSurveyQuestions((prev) =>
+                        prev.map((item, i) => (i === idx ? e.target.value : item))
+                      )
+                    }
+                    className="flex-1 min-w-0 rounded-xl surface-panel border px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
+                  />
+                  {surveyQuestions.length > 1 && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setSurveyQuestions((prev) => prev.filter((_, i) => i !== idx))
+                      }
+                      className="p-1.5 rounded-lg text-red-500 hover:bg-red-50 dark:hover:bg-red-500/15 cursor-pointer"
+                      title="Retirer cette question"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="block text-xs font-semibold text-zinc-600 dark:text-zinc-300 mb-1">
-                  Montants suggérés (optionnel, séparés par virgule)
+                  Dernière question (si Oui)
+                </label>
+                <input
+                  type="text"
+                  value={surveyAmountPrompt}
+                  onChange={(e) => setSurveyAmountPrompt(e.target.value)}
+                  placeholder="Combien ?"
+                  className="w-full rounded-xl surface-panel border px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-zinc-600 dark:text-zinc-300 mb-1">
+                  Montants suggérés (optionnel)
                 </label>
                 <input
                   type="text"
@@ -646,18 +901,7 @@ export function SavingsView({
                 />
               </div>
             </div>
-            <div>
-              <label className="block text-xs font-semibold text-zinc-600 dark:text-zinc-300 mb-1">
-                Message pour le destinataire (optionnel)
-              </label>
-              <input
-                type="text"
-                placeholder="Ex : Choisissez ou entrez le montant que vous souhaitez épargner"
-                value={surveyDesc}
-                onChange={(e) => setSurveyDesc(e.target.value)}
-                className="w-full rounded-xl surface-panel border px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
-              />
-            </div>
+
             <label className="inline-flex items-center gap-2 text-xs font-semibold text-zinc-700 dark:text-zinc-300 cursor-pointer">
               <input
                 type="checkbox"
@@ -665,7 +909,7 @@ export function SavingsView({
                 onChange={(e) => setSurveyValidatedNow(e.target.checked)}
                 className="rounded accent-emerald-600"
               />
-              Valider immédiatement pour activer le lien de partage
+              Valider immédiatement lorsque je finis
             </label>
             <div className="flex justify-end gap-2">
               <button
@@ -679,111 +923,136 @@ export function SavingsView({
                 type="submit"
                 className="px-4 py-2 rounded-xl text-xs font-extrabold bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer"
               >
-                Créer le sondage
+                Enregistrer le sondage
               </button>
             </div>
           </form>
         )}
 
-        {surveys.length === 0 ? (
+        {surveys.filter((s) => showHiddenSurveys || !s.hidden).length === 0 ? (
           <p className="text-xs text-zinc-500 dark:text-zinc-400 text-center py-4">
-            Aucun sondage créé pour le moment.
+            {surveys.length === 0
+              ? 'Aucun sondage créé pour le moment.'
+              : 'Tous vos sondages sont masqués.'}
           </p>
         ) : (
           <div className="space-y-2.5">
-            {surveys.map((survey) => {
-              const surveyUrl = buildSharedSurveyUrl(survey);
-              return (
-                <div
-                  key={survey.id}
-                  className="rounded-xl border border-zinc-200 dark:border-zinc-800 p-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"
-                >
-                  <div className="min-w-0 space-y-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-sm font-bold text-zinc-900 dark:text-white truncate">
-                        {survey.title}
-                      </span>
-                      <span
-                        className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold ${
+            {surveys
+              .filter((s) => showHiddenSurveys || !s.hidden)
+              .map((survey) => {
+                const surveyUrl = buildSharedSurveyUrl(survey);
+                return (
+                  <div
+                    key={survey.id}
+                    className={`rounded-xl border border-zinc-200 dark:border-zinc-800 p-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 ${
+                      survey.hidden ? 'opacity-65' : ''
+                    }`}
+                  >
+                    <div className="min-w-0 space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-sm font-bold text-zinc-900 dark:text-white truncate">
+                          {survey.title}
+                        </span>
+                        {survey.goalName && (
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300">
+                            Épargne : {survey.goalName}
+                          </span>
+                        )}
+                        <span
+                          className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold ${
+                            survey.hidden
+                              ? 'bg-zinc-200 dark:bg-zinc-800 text-zinc-500'
+                              : survey.validated
+                              ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                              : 'bg-red-500/15 text-red-600 dark:text-red-400'
+                          }`}
+                        >
+                          {survey.hidden
+                            ? 'Masqué'
+                            : survey.validated
+                            ? 'Validé • Lien actif'
+                            : 'Non validé'}
+                        </span>
+                      </div>
+                      <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                        {(survey.questions?.length ?? 1)} question(s) Oui/Non + « {survey.amountPrompt || 'Combien ?'} »
+                      </p>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => onToggleSurveyValidated(survey.id)}
+                        className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
                           survey.validated
-                            ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
-                            : 'bg-zinc-200 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300'
+                            ? 'bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-200 hover:bg-zinc-200 dark:hover:bg-zinc-700'
+                            : 'bg-emerald-600 hover:bg-emerald-700 text-white'
                         }`}
                       >
-                        {survey.validated ? 'Validé • Lien actif' : 'En attente de validation'}
-                      </span>
+                        {survey.validated ? 'Pause' : 'Valider'}
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => onToggleSurveyHidden(survey.id)}
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-200 hover:bg-zinc-200 dark:hover:bg-zinc-700 cursor-pointer"
+                        title={survey.hidden ? 'Afficher ce sondage' : 'Masquer ce sondage'}
+                      >
+                        {survey.hidden ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
+                        {survey.hidden ? 'Afficher' : 'Masquer'}
+                      </button>
+
+                      {survey.validated && !survey.hidden && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              try {
+                                await navigator.clipboard.writeText(surveyUrl);
+                                setCopiedSurveyId(survey.id);
+                                setTimeout(() => setCopiedSurveyId(null), 2500);
+                              } catch {
+                                window.prompt('Lien du sondage :', surveyUrl);
+                              }
+                            }}
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold bg-black text-white dark:bg-white dark:text-black cursor-pointer"
+                          >
+                            {copiedSurveyId === survey.id ? (
+                              <>
+                                <Check className="w-3.5 h-3.5 text-emerald-400 dark:text-emerald-600" />
+                                Copié
+                              </>
+                            ) : (
+                              <>
+                                <Share2 className="w-3.5 h-3.5" />
+                                Lien
+                              </>
+                            )}
+                          </button>
+                          <a
+                            href={surveyUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="p-1.5 rounded-lg text-zinc-500 hover:text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-500/15 transition-colors"
+                            title="Ouvrir le sondage"
+                          >
+                            <ExternalLink className="w-4 h-4" />
+                          </a>
+                        </>
+                      )}
+
+                      <button
+                        type="button"
+                        onClick={() => onDeleteSurvey(survey.id)}
+                        className="p-1.5 rounded-lg text-red-600 bg-red-50 hover:bg-red-100 dark:bg-red-500/10 dark:text-red-400 dark:hover:bg-red-500/20 transition-colors cursor-pointer"
+                        title="Supprimer ce sondage"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
                     </div>
-                    {survey.description && (
-                      <p className="text-xs text-zinc-500 dark:text-zinc-400 truncate">
-                        {survey.description}
-                      </p>
-                    )}
                   </div>
-
-                  <div className="flex flex-wrap items-center gap-1.5 shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => onToggleSurveyValidated(survey.id)}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
-                        survey.validated
-                          ? 'bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-200 hover:bg-zinc-200 dark:hover:bg-zinc-700'
-                          : 'bg-emerald-600 hover:bg-emerald-700 text-white'
-                      }`}
-                    >
-                      {survey.validated ? 'Mettre en pause' : 'Valider le sondage'}
-                    </button>
-
-                    {survey.validated && (
-                      <>
-                        <button
-                          type="button"
-                          onClick={async () => {
-                            try {
-                              await navigator.clipboard.writeText(surveyUrl);
-                              setCopiedSurveyId(survey.id);
-                              setTimeout(() => setCopiedSurveyId(null), 2500);
-                            } catch {
-                              window.prompt('Lien du sondage :', surveyUrl);
-                            }
-                          }}
-                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold bg-black text-white dark:bg-white dark:text-black cursor-pointer"
-                        >
-                          {copiedSurveyId === survey.id ? (
-                            <>
-                              <Check className="w-3.5 h-3.5 text-emerald-400 dark:text-emerald-600" />
-                              Copié
-                            </>
-                          ) : (
-                            <>
-                              <Share2 className="w-3.5 h-3.5" />
-                              Lien
-                            </>
-                          )}
-                        </button>
-                        <a
-                          href={surveyUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="p-1.5 rounded-lg text-zinc-500 hover:text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-500/15 transition-colors"
-                          title="Ouvrir le sondage"
-                        >
-                          <ExternalLink className="w-4 h-4" />
-                        </a>
-                      </>
-                    )}
-
-                    <button
-                      type="button"
-                      onClick={() => onDeleteSurvey(survey.id)}
-                      className="p-1.5 rounded-lg text-red-600 bg-red-50 hover:bg-red-100 dark:bg-red-500/10 dark:text-red-400 dark:hover:bg-red-500/20 transition-colors cursor-pointer"
-                      title="Supprimer ce sondage"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
+                );
+              })}
           </div>
         )}
       </div>

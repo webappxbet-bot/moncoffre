@@ -817,8 +817,12 @@ export function useFinanceStore(userId?: string | null) {
   };
 
   const addSurvey = (input: {
+    goalId?: string;
+    goalName?: string;
     title: string;
     description?: string;
+    questions?: string[];
+    amountPrompt?: string;
     suggestedAmounts: number[];
     validated?: boolean;
   }): ActionResult => {
@@ -826,15 +830,23 @@ export function useFinanceStore(userId?: string | null) {
     if (!cleanTitle) {
       return { ok: false, error: 'Le titre du sondage est requis.' };
     }
+    const cleanQuestions = (input.questions ?? [])
+      .map((q) => q.trim())
+      .filter(Boolean);
     const existingIds = (state.surveys ?? []).map((s) => s.id);
     const id = slugifyGoalName(cleanTitle, existingIds);
     const survey: SavingsSurvey = {
       id,
+      goalId: input.goalId || undefined,
+      goalName: input.goalName?.trim() || undefined,
       title: cleanTitle,
       description: input.description?.trim() || undefined,
+      questions: cleanQuestions.length > 0 ? cleanQuestions : ['Souhaitez-vous participer à cette épargne ?'],
+      amountPrompt: input.amountPrompt?.trim() || 'Combien ?',
       suggestedAmounts: input.suggestedAmounts.filter((n) => n > 0).slice(0, 5),
       currency: state.currency,
       validated: Boolean(input.validated),
+      hidden: false,
       createdAt: new Date().toISOString().slice(0, 10),
     };
     commitState((prev) => ({
@@ -854,6 +866,21 @@ export function useFinanceStore(userId?: string | null) {
       surveys: (prev.surveys ?? []).map((s) => {
         if (s.id !== id) return s;
         updated = { ...s, validated: !s.validated };
+        return updated;
+      }),
+    }));
+    if (isSupabaseConfigured && updated) {
+      void syncSurveyToSupabase(updated, workspaceCode, userId);
+    }
+  };
+
+  const toggleSurveyHidden = (id: string) => {
+    let updated: SavingsSurvey | undefined;
+    commitState((prev) => ({
+      ...prev,
+      surveys: (prev.surveys ?? []).map((s) => {
+        if (s.id !== id) return s;
+        updated = { ...s, hidden: !s.hidden };
         return updated;
       }),
     }));
@@ -982,6 +1009,7 @@ export function useFinanceStore(userId?: string | null) {
     contributeToGoal,
     addSurvey,
     toggleSurveyValidated,
+    toggleSurveyHidden,
     deleteSurvey,
     setBudgetLimit,
     applyAutoBudgets,

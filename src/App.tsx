@@ -74,10 +74,12 @@ export function App() {
     updateTransaction,
     deleteTransaction,
     addGoal,
+    updateGoal,
     deleteGoal,
     contributeToGoal,
     addSurvey,
     toggleSurveyValidated,
+    toggleSurveyHidden,
     deleteSurvey,
     setBudgetLimit,
     applyAutoBudgets,
@@ -696,11 +698,13 @@ export function App() {
                 surveys={state.surveys ?? []}
                 currency={state.currency}
                 onAddGoal={addGoal}
+                onUpdateGoal={updateGoal}
                 onDeleteGoal={confirmDeleteGoal}
                 onContributeGoal={contributeToGoal}
                 onDeleteTransaction={confirmDeleteTransaction}
                 onAddSurvey={addSurvey}
                 onToggleSurveyValidated={toggleSurveyValidated}
+                onToggleSurveyHidden={toggleSurveyHidden}
                 onDeleteSurvey={confirmDeleteSurvey}
               />
             )}
