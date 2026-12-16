@@ -1,18 +1,21 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Calendar, CheckCircle2, Lock, PiggyBank, RefreshCw } from 'lucide-react';
+import { Calendar, CheckCircle2, ClipboardList, Lock, PiggyBank, RefreshCw } from 'lucide-react';
 import {
   fetchSharedGoalFromSupabase,
   isSupabaseConfigured,
   supabase,
 } from '../lib/supabase';
+import type { SavingsSurvey } from '../types/finance';
 import { formatDateFR, formatMoney } from '../utils/format';
 import {
   getSharedGoalFallbackFromUrl,
+  readActiveSurveyForGoalFromLocalStorage,
   readLiveGoalFromLocalStorage,
   STORAGE_KEY,
   type SharedGoalPayload,
 } from '../utils/share';
 import { CategoryIcon } from './CategoryIcon';
+import { SurveyRunner } from './SurveyRunner';
 
 interface SharedGoalViewProps {
   goalId: string;
@@ -20,7 +23,16 @@ interface SharedGoalViewProps {
 
 export function SharedGoalView({ goalId }: SharedGoalViewProps) {
   const [data, setData] = useState<SharedGoalPayload | null>(
-    () => readLiveGoalFromLocalStorage(goalId) ?? getSharedGoalFallbackFromUrl(goalId)
+    () =>
+      readLiveGoalFromLocalStorage(goalId) ??
+      getSharedGoalFallbackFromUrl(goalId)?.payload ??
+      null
+  );
+  const [embeddedSurvey, setEmbeddedSurvey] = useState<SavingsSurvey | null>(
+    () =>
+      readActiveSurveyForGoalFromLocalStorage(goalId) ??
+      getSharedGoalFallbackFromUrl(goalId)?.embeddedSurvey ??
+      null
   );
   const [loading, setLoading] = useState<boolean>(isSupabaseConfigured && !data);
   const [liveSource, setLiveSource] = useState<'supabase' | 'local'>(
@@ -49,10 +61,20 @@ export function SharedGoalView({ goalId }: SharedGoalViewProps) {
       }
     }
 
-    const local = readLiveGoalFromLocalStorage(goalId) ?? getSharedGoalFallbackFromUrl(goalId);
+    const local =
+      readLiveGoalFromLocalStorage(goalId) ??
+      getSharedGoalFallbackFromUrl(goalId)?.payload ??
+      null;
     if (local) {
       setData(local);
       setLiveSource('local');
+    }
+    const localSurvey =
+      readActiveSurveyForGoalFromLocalStorage(goalId) ??
+      getSharedGoalFallbackFromUrl(goalId)?.embeddedSurvey ??
+      null;
+    if (localSurvey) {
+      setEmbeddedSurvey(localSurvey);
     }
     setLoading(false);
   }, [goalId]);
@@ -261,6 +283,19 @@ export function SharedGoalView({ goalId }: SharedGoalViewProps) {
             )}
           </div>
         </div>
+
+        {/* Embedded Survey on the same shared goal page */}
+        {embeddedSurvey && (
+          <div className="rounded-3xl surface-panel border shadow-xl p-6 space-y-4">
+            <div className="flex items-center gap-2">
+              <ClipboardList className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+              <h2 className="text-sm font-extrabold text-zinc-900 dark:text-white">
+                {embeddedSurvey.title}
+              </h2>
+            </div>
+            <SurveyRunner survey={embeddedSurvey} />
+          </div>
+        )}
 
         <p className="text-center text-[11px] text-slate-400">
           MonCoffre • Mis à jour automatiquement en lecture seule

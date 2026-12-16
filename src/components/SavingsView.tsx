@@ -194,7 +194,10 @@ export function SavingsView({
   };
 
   const handleShareGoal = async (goal: SavingsGoal) => {
-    const shareUrl = buildSharedGoalUrl(goal);
+    const activeSurvey = surveys.find(
+      (s) => s.goalId === goal.id && s.validated && !s.hidden
+    );
+    const shareUrl = buildSharedGoalUrl(goal, currency, activeSurvey);
     try {
       await navigator.clipboard.writeText(shareUrl);
     } catch {
@@ -577,7 +580,13 @@ export function SavingsView({
                         )}
                       </button>
                       <a
-                        href={buildSharedGoalUrl(goal)}
+                        href={buildSharedGoalUrl(
+                          goal,
+                          currency,
+                          surveys.find(
+                            (s) => s.goalId === goal.id && s.validated && !s.hidden
+                          )
+                        )}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="p-1.5 rounded-lg text-slate-400 hover:text-teal-600 hover:bg-teal-50 dark:hover:bg-teal-500/15 transition-colors"
@@ -633,6 +642,52 @@ export function SavingsView({
                       )}
                     </div>
                   </div>
+
+                  {/* Linked Surveys on this goal card */}
+                  {surveys.some((s) => s.goalId === goal.id && (showHiddenSurveys || !s.hidden)) && (
+                    <div className="rounded-xl bg-emerald-500/5 border border-emerald-500/20 p-3 space-y-2">
+                      <div className="text-[11px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5">
+                        <ClipboardList className="w-3.5 h-3.5" />
+                        Sondages sur cette épargne
+                      </div>
+                      {surveys
+                        .filter((s) => s.goalId === goal.id && (showHiddenSurveys || !s.hidden))
+                        .map((srv) => (
+                          <div
+                            key={srv.id}
+                            className="flex flex-wrap items-center justify-between gap-2 text-xs"
+                          >
+                            <span className="font-bold text-zinc-800 dark:text-zinc-200 truncate">
+                              {srv.title} ({srv.validated && !srv.hidden ? 'Actif sur le lien' : srv.hidden ? 'Masqué' : 'En pause'})
+                            </span>
+                            <div className="flex items-center gap-1">
+                              <button
+                                type="button"
+                                onClick={() => onToggleSurveyValidated(srv.id)}
+                                className="px-2 py-1 rounded-lg bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 font-semibold cursor-pointer"
+                              >
+                                {srv.validated ? 'Pause' : 'Valider'}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => onToggleSurveyHidden(srv.id)}
+                                className="px-2 py-1 rounded-lg bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 font-semibold cursor-pointer"
+                              >
+                                {srv.hidden ? 'Afficher' : 'Masquer'}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => onDeleteSurvey(srv.id)}
+                                className="p-1 rounded-lg text-red-600 hover:bg-red-50 dark:hover:bg-red-500/15 cursor-pointer"
+                                title="Supprimer"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          </div>
+                        ))}
+                    </div>
+                  )}
 
                   {/* Individual deposits list with 1-click delete */}
                   {goalDeposits.length > 0 && (

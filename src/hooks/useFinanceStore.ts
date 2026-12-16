@@ -916,34 +916,21 @@ export function useFinanceStore(userId?: string | null) {
       commitState((prev) => {
         const existingGoalIds = new Set(prev.goals.map((g) => g.id));
         const newGoals: SavingsGoal[] = [];
-        const newTxs: Transaction[] = [];
 
         for (const resp of responses) {
           if (resp.amount <= 0 || existingGoalIds.has(resp.goalId)) continue;
           const survey = (prev.surveys ?? []).find((s) => s.id === resp.surveyId);
           if (!survey || !survey.validated) continue;
 
-          const goalName = resp.contributorName.trim()
-            ? `${survey.title} — ${resp.contributorName.trim()}`
-            : survey.title;
+          const goalName = resp.contributorName.trim() || survey.title;
           existingGoalIds.add(resp.goalId);
           newGoals.push({
             id: resp.goalId,
             name: goalName,
-            targetAmount: 0,
-            currentAmount: resp.amount,
+            targetAmount: resp.amount,
+            currentAmount: 0,
             color: '#16a34a',
             icon: 'PiggyBank',
-          });
-          newTxs.push({
-            id: `tx_srv_${resp.id}`,
-            type: 'savings',
-            title: `Épargne • ${goalName}`,
-            amount: resp.amount,
-            category: 'projet',
-            date: resp.createdAt.slice(0, 10),
-            note: `Sondage « ${survey.title} » • ${resp.contributorName}`,
-            goalId: resp.goalId,
           });
         }
 
@@ -951,7 +938,6 @@ export function useFinanceStore(userId?: string | null) {
         return {
           ...prev,
           goals: [...prev.goals, ...newGoals],
-          transactions: [...newTxs, ...prev.transactions],
         };
       });
     };

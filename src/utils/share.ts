@@ -80,7 +80,11 @@ export function slugifyGoalName(name: string, existingIds: string[] = []): strin
   return candidate;
 }
 
-export function buildSharedGoalUrl(goal: SavingsGoal, currency: CurrencyCode = 'XOF'): string {
+export function buildSharedGoalUrl(
+  goal: SavingsGoal,
+  currency: CurrencyCode = 'XOF',
+  activeSurvey?: SavingsSurvey | null
+): string {
   const origin = window.location.origin;
   const payload = toBase64Url(
     JSON.stringify({
@@ -91,12 +95,26 @@ export function buildSharedGoalUrl(goal: SavingsGoal, currency: CurrencyCode = '
       co: goal.color,
       i: goal.icon,
       c: currency,
+      sv:
+        activeSurvey && activeSurvey.validated && !activeSurvey.hidden
+          ? {
+              id: activeSurvey.id,
+              t: activeSurvey.title,
+              d: activeSurvey.description ?? '',
+              q: activeSurvey.questions ?? [],
+              ap: activeSurvey.amountPrompt ?? 'Combien ?',
+              s: activeSurvey.suggestedAmounts,
+            }
+          : undefined,
     })
   );
   return `${origin}/e/${encodeURIComponent(goal.id)}?d=${payload}`;
 }
 
-export function getSharedGoalFallbackFromUrl(goalId: string): SharedGoalPayload | null {
+export function getSharedGoalFallbackFromUrl(goalId: string): {
+  payload: SharedGoalPayload;
+  embeddedSurvey?: SavingsSurvey;
+} | null {
   try {
     const params = new URLSearchParams(window.location.search);
     const raw = params.get('d');
@@ -109,9 +127,17 @@ export function getSharedGoalFallbackFromUrl(goalId: string): SharedGoalPayload 
       co?: string;
       i?: string;
       c?: CurrencyCode;
+      sv?: {
+        id: string;
+        t: string;
+        d?: string;
+        q?: string[];
+        ap?: string;
+        s?: number[];
+      };
     };
     if (!parsed.n) return null;
-    return {
+    const payload: SharedGoalPayload = {
       id: goalId,
       name: parsed.n,
       currentAmount: Number(parsed.a) || 0,
@@ -123,6 +149,42 @@ export function getSharedGoalFallbackFromUrl(goalId: string): SharedGoalPayload 
       deposits: [],
       updatedAt: new Date().toISOString().slice(0, 10),
     };
+    const embeddedSurvey: SavingsSurvey | undefined = parsed.sv
+      ? {
+          id: parsed.sv.id,
+          goalId,
+          goalName: parsed.n,
+          title: parsed.sv.t,
+          description: parsed.sv.d || undefined,
+          questions: Array.isArray(parsed.sv.q) ? parsed.sv.q : [],
+          amountPrompt: parsed.sv.ap || 'Combien ?',
+          suggestedAmounts: Array.isArray(parsed.sv.s) ? parsed.sv.s : [],
+          currency: parsed.c ?? 'XOF',
+          validated: true,
+          hidden: false,
+          createdAt: new Date().toISOString().slice(0, 10),
+        }
+      : undefined;
+    return { payload, embeddedSurvey };
+  } catch {
+    return null;
+  }
+}
+
+export function readActiveSurveyForGoalFromLocalStorage(goalId: string): SavingsSurvey | null {
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (!k || (k !== STORAGE_KEY && !k.startsWith('moncoffre_user_'))) continue;
+      const raw = localStorage.getItem(k);
+      if (!raw) continue;
+      const state = JSON.parse(raw) as Partial<FinanceState>;
+      const found = state.surveys?.find(
+        (s) => s.goalId === goalId && s.validated && !s.hidden
+      );
+      if (found) return found;
+    }
+    return null;
   } catch {
     return null;
   }
@@ -292,17 +354,15 @@ export function readSurveyFromLocalStorage(surveyId: string): SavingsSurvey | nu
 
 export function createGoalFromSurveyInLocalStorage(
   surveyId: string,
-  surveyTitle: string,
+  objectiveName: string,
   contributorName: string,
-  amount: number,
-  targetGoalId?: string
+  targetAmount: number
 ): SavingsGoal | null {
   try {
     const cleanContributor = contributorName.trim();
     const goalName = cleanContributor
-      ? `${surveyTitle} — ${cleanContributor}`
-      : surveyTitle;
-    const today = new Date().toISOString().slice(0, 10);
+      ? `${objectiveName} — ${cleanContributor}`
+      : objectiveName;
 
     let targetKey: string | null = null;
     for (let i = 0; i < localStorage.length; i++) {
@@ -311,10 +371,7 @@ export function createGoalFromSurveyInLocalStorage(
       const raw = localStorage.getItem(k);
       if (!raw) continue;
       const state = JSON.parse(raw) as Partial<FinanceState>;
-      if (
-        state.surveys?.some((s) => s.id === surveyId) ||
-        (targetGoalId && state.goals?.some((g) => g.id === targetGoalId))
-      ) {
+      if (state.surveys?.some((s) => s.id === surveyId)) {
         targetKey = k;
         break;
       }
@@ -335,47 +392,23 @@ export function createGoalFromSurveyInLocalStorage(
           darkMode: false,
         };
 
-    const existingGoal = targetGoalId
-      ? (existingState.goals ?? []).find((g) => g.id === targetGoalId)
-      : undefined;
-
-    const goalId = existingGoal
-      ? existingGoal.id
-      : slugifyGoalName(
-          goalName,
-          (existingState.goals ?? []).map((g) => g.id)
-        );
-    const resultGoal: SavingsGoal = existingGoal
-      ? { ...existingGoal, currentAmount: existingGoal.currentAmount + amount }
-      : {
-          id: goalId,
-          name: goalName,
-          targetAmount: 0,
-          currentAmount: amount,
-          color: '#16a34a',
-          icon: 'PiggyBank',
-        };
-    const newTx: Transaction = {
-      id: `tx_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-      type: 'savings',
-      title: `Épargne • ${resultGoal.name}`,
-      amount,
-      category: 'projet',
-      date: today,
-      note: cleanContributor
-        ? `Sondage « ${surveyTitle} » • ${cleanContributor}`
-        : `Sondage « ${surveyTitle} »`,
-      goalId,
+    const goalId = slugifyGoalName(
+      goalName,
+      (existingState.goals ?? []).map((g) => g.id)
+    );
+    const resultGoal: SavingsGoal = {
+      id: goalId,
+      name: goalName,
+      targetAmount,
+      currentAmount: 0,
+      color: '#16a34a',
+      icon: 'PiggyBank',
     };
 
     if (targetKey) {
-      const nextGoals = existingGoal
-        ? (existingState.goals ?? []).map((g) => (g.id === goalId ? resultGoal : g))
-        : [...(existingState.goals ?? []), resultGoal];
       const nextState: FinanceState = {
         ...existingState,
-        goals: nextGoals,
-        transactions: [newTx, ...(existingState.transactions ?? [])],
+        goals: [...(existingState.goals ?? []), resultGoal],
       };
       localStorage.setItem(targetKey, JSON.stringify(nextState));
     }
