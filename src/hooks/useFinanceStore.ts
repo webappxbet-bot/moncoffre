@@ -7,6 +7,7 @@ import {
 import {
   deleteGoalFromSupabase,
   deleteSurveyFromSupabase,
+  fetchSurveyGoalsFromSharedGoals,
   fetchSurveyResponsesFromSupabase,
   getCloudSyncStatus,
   isSupabaseConfigured,
@@ -227,11 +228,22 @@ export function useFinanceStore(userId?: string | null) {
             (remote.goals?.length ?? 0) > 0 ||
             (remote.surveys?.length ?? 0) > 0)
         ) {
-          const goals = Array.isArray(remote.goals) ? remote.goals : [];
+          const remoteGoals = Array.isArray(remote.goals) ? remote.goals : [];
+          const remoteGoalIds = new Set(remoteGoals.map((g) => g.id));
+          const mergedGoals = [
+            ...remoteGoals,
+            ...localForTarget.goals.filter((g) => !remoteGoalIds.has(g.id)),
+          ];
+          const remoteSurveys = Array.isArray(remote.surveys) ? remote.surveys : [];
+          const remoteSurveyIds = new Set(remoteSurveys.map((s) => s.id));
+          const mergedSurveys = [
+            ...remoteSurveys,
+            ...(localForTarget.surveys ?? []).filter((s) => !remoteSurveyIds.has(s.id)),
+          ];
           const hydrated: FinanceState = {
             ...remote,
-            goals: recomputeGoalsFromTransactions(goals, remote.transactions),
-            surveys: Array.isArray(remote.surveys) ? remote.surveys : [],
+            goals: recomputeGoalsFromTransactions(mergedGoals, remote.transactions),
+            surveys: mergedSurveys,
           };
           try {
             localStorage.setItem(activeStorageKey, JSON.stringify(hydrated));
@@ -903,19 +915,34 @@ export function useFinanceStore(userId?: string | null) {
     }
   };
 
-  // Sync any remote survey responses into new savings goals
+  // Sync any remote survey responses & shared_goals into new savings sub-goals
   useEffect(() => {
     const surveyList = state.surveys ?? [];
     if (!isSupabaseConfigured || surveyList.length === 0) return;
 
     let cancelled = false;
     const syncResponses = async () => {
-      const responses = await fetchSurveyResponsesFromSupabase(surveyList.map((s) => s.id));
-      if (cancelled || responses.length === 0) return;
+      const surveyIds = surveyList.map((s) => s.id);
+      const [responses, sharedSurveyGoals] = await Promise.all([
+        fetchSurveyResponsesFromSupabase(surveyIds),
+        fetchSurveyGoalsFromSharedGoals(surveyIds),
+      ]);
+      if (cancelled || (responses.length === 0 && sharedSurveyGoals.length === 0)) return;
 
       commitState((prev) => {
         const existingGoalIds = new Set(prev.goals.map((g) => g.id));
         const newGoals: SavingsGoal[] = [];
+
+        for (const item of sharedSurveyGoals) {
+          if (existingGoalIds.has(item.goal.id)) continue;
+          const survey = (prev.surveys ?? []).find((s) => s.id === item.surveyId);
+          if (!survey || !survey.validated) continue;
+          existingGoalIds.add(item.goal.id);
+          newGoals.push({
+            ...item.goal,
+            parentGoalId: survey.goalId,
+          });
+        }
 
         for (const resp of responses) {
           if (resp.amount <= 0 || existingGoalIds.has(resp.goalId)) continue;
@@ -944,10 +971,20 @@ export function useFinanceStore(userId?: string | null) {
     };
 
     void syncResponses();
+    const onFocusOrVisible = () => {
+      if (document.visibilityState === 'visible') {
+        setState(loadStateFromKey(activeStorageKey));
+        void syncResponses();
+      }
+    };
+    window.addEventListener('focus', onFocusOrVisible);
+    document.addEventListener('visibilitychange', onFocusOrVisible);
     return () => {
       cancelled = true;
+      window.removeEventListener('focus', onFocusOrVisible);
+      document.removeEventListener('visibilitychange', onFocusOrVisible);
     };
-  }, [state.surveys, commitState]);
+  }, [state.surveys, commitState, activeStorageKey]);
 
   const exportBackupJSON = () => {
     const blob = new Blob([JSON.stringify(state, null, 2)], {

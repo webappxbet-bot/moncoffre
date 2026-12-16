@@ -22,7 +22,6 @@ import { formatMoney } from '../utils/format';
 import {
   buildSharedGoalUrl,
   createGoalFromSurveyInLocalStorage,
-  getOrCreateWorkspaceCode,
   readLiveGoalFromLocalStorage,
   slugifyGoalName,
   type SharedGoalPayload,
@@ -169,7 +168,6 @@ export function SurveyRunner({ survey }: SurveyRunnerProps) {
       };
 
       if (isSupabaseConfigured) {
-        const ownerCode = getOrCreateWorkspaceCode();
         await Promise.all([
           submitSurveyResponseToSupabase({
             id: `resp_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
@@ -179,7 +177,7 @@ export function SurveyRunner({ survey }: SurveyRunnerProps) {
             goalId: goal.id,
             createdAt: new Date().toISOString(),
           }),
-          syncGoalToSupabase(goal, [], survey.currency, ownerCode),
+          syncGoalToSupabase(goal, [], survey.currency, `survey:${survey.id}`),
         ]);
       }
 

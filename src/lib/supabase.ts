@@ -384,6 +384,43 @@ export async function fetchSurveyResponsesFromSupabase(
   }));
 }
 
+export async function fetchSurveyGoalsFromSharedGoals(
+  surveyIds: string[]
+): Promise<{ surveyId: string; goal: SavingsGoal }[]> {
+  if (!supabase || sharedGoalsTableMissing || surveyIds.length === 0) return [];
+
+  const ownerCodes = surveyIds.map((id) => `survey:${id}`);
+  const { data, error } = await supabase
+    .from('shared_goals')
+    .select('*')
+    .in('owner_code', ownerCodes);
+
+  if (error) {
+    if (isMissingTableError(error)) {
+      sharedGoalsTableMissing = true;
+    }
+    return [];
+  }
+  if (!Array.isArray(data)) return [];
+
+  return data.map((row) => {
+    const oc = String(row.owner_code || '');
+    const surveyId = oc.startsWith('survey:') ? oc.slice('survey:'.length) : '';
+    return {
+      surveyId,
+      goal: {
+        id: row.id,
+        name: row.name,
+        targetAmount: Number(row.target_amount) || 0,
+        currentAmount: Number(row.current_amount) || 0,
+        deadline: row.deadline ?? undefined,
+        color: row.color || '#16a34a',
+        icon: row.icon || 'PiggyBank',
+      },
+    };
+  });
+}
+
 export async function deleteSurveyFromSupabase(
   surveyId: string,
   ownerCode: string,
