@@ -80,9 +80,52 @@ export function slugifyGoalName(name: string, existingIds: string[] = []): strin
   return candidate;
 }
 
-export function buildSharedGoalUrl(goal: SavingsGoal): string {
+export function buildSharedGoalUrl(goal: SavingsGoal, currency: CurrencyCode = 'XOF'): string {
   const origin = window.location.origin;
-  return `${origin}/e/${encodeURIComponent(goal.id)}`;
+  const payload = toBase64Url(
+    JSON.stringify({
+      n: goal.name,
+      a: goal.currentAmount,
+      t: goal.targetAmount,
+      dl: goal.deadline ?? '',
+      co: goal.color,
+      i: goal.icon,
+      c: currency,
+    })
+  );
+  return `${origin}/e/${encodeURIComponent(goal.id)}?d=${payload}`;
+}
+
+export function getSharedGoalFallbackFromUrl(goalId: string): SharedGoalPayload | null {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const raw = params.get('d');
+    if (!raw) return null;
+    const parsed = JSON.parse(fromBase64Url(raw)) as {
+      n?: string;
+      a?: number;
+      t?: number;
+      dl?: string;
+      co?: string;
+      i?: string;
+      c?: CurrencyCode;
+    };
+    if (!parsed.n) return null;
+    return {
+      id: goalId,
+      name: parsed.n,
+      currentAmount: Number(parsed.a) || 0,
+      targetAmount: Number(parsed.t) || 0,
+      deadline: parsed.dl || undefined,
+      color: parsed.co || '#15803d',
+      icon: parsed.i || 'PiggyBank',
+      currency: parsed.c ?? 'XOF',
+      deposits: [],
+      updatedAt: new Date().toISOString().slice(0, 10),
+    };
+  } catch {
+    return null;
+  }
 }
 
 export function getSharedGoalIdFromUrl(): string | null {

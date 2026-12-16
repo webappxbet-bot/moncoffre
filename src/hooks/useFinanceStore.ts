@@ -141,6 +141,7 @@ function loadStateFromKey(storageKey: string): FinanceState {
           transactions: parsed.transactions,
           goals: recomputeGoalsFromTransactions(goals, parsed.transactions),
           budgets: Array.isArray(parsed.budgets) ? parsed.budgets : fallback.budgets,
+          surveys: Array.isArray(parsed.surveys) ? parsed.surveys : [],
           currency: parsed.currency ?? fallback.currency,
           savingsTargetRate:
             typeof parsed.savingsTargetRate === 'number'
@@ -222,12 +223,15 @@ export function useFinanceStore(userId?: string | null) {
         if (
           remote &&
           Array.isArray(remote.transactions) &&
-          (remote.transactions.length > 0 || (remote.goals?.length ?? 0) > 0)
+          (remote.transactions.length > 0 ||
+            (remote.goals?.length ?? 0) > 0 ||
+            (remote.surveys?.length ?? 0) > 0)
         ) {
           const goals = Array.isArray(remote.goals) ? remote.goals : [];
           const hydrated: FinanceState = {
             ...remote,
             goals: recomputeGoalsFromTransactions(goals, remote.transactions),
+            surveys: Array.isArray(remote.surveys) ? remote.surveys : [],
           };
           try {
             localStorage.setItem(activeStorageKey, JSON.stringify(hydrated));
@@ -980,6 +984,7 @@ export function useFinanceStore(userId?: string | null) {
         transactions: txs,
         goals: recomputeGoalsFromTransactions(goals, txs),
         budgets: Array.isArray(parsed.budgets) ? parsed.budgets : prev.budgets,
+        surveys: Array.isArray(parsed.surveys) ? parsed.surveys : (prev.surveys ?? []),
         currency: parsed.currency ?? prev.currency,
         savingsTargetRate:
           typeof parsed.savingsTargetRate === 'number'

@@ -7,6 +7,7 @@ import {
 } from '../lib/supabase';
 import { formatDateFR, formatMoney } from '../utils/format';
 import {
+  getSharedGoalFallbackFromUrl,
   readLiveGoalFromLocalStorage,
   STORAGE_KEY,
   type SharedGoalPayload,
@@ -18,8 +19,8 @@ interface SharedGoalViewProps {
 }
 
 export function SharedGoalView({ goalId }: SharedGoalViewProps) {
-  const [data, setData] = useState<SharedGoalPayload | null>(() =>
-    readLiveGoalFromLocalStorage(goalId)
+  const [data, setData] = useState<SharedGoalPayload | null>(
+    () => readLiveGoalFromLocalStorage(goalId) ?? getSharedGoalFallbackFromUrl(goalId)
   );
   const [loading, setLoading] = useState<boolean>(isSupabaseConfigured && !data);
   const [liveSource, setLiveSource] = useState<'supabase' | 'local'>(
@@ -48,7 +49,7 @@ export function SharedGoalView({ goalId }: SharedGoalViewProps) {
       }
     }
 
-    const local = readLiveGoalFromLocalStorage(goalId);
+    const local = readLiveGoalFromLocalStorage(goalId) ?? getSharedGoalFallbackFromUrl(goalId);
     if (local) {
       setData(local);
       setLiveSource('local');
