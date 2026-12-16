@@ -349,6 +349,7 @@ export function App() {
                 darkMode={state.darkMode}
                 onAddTransaction={addTransaction}
                 onDeleteTransaction={deleteTransaction}
+                onDeleteGoal={deleteGoal}
                 onNavigate={setActiveTab}
                 onEditTransaction={openEditTx}
               />

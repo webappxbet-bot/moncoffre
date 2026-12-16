@@ -48,6 +48,7 @@ interface DashboardViewProps {
   darkMode: boolean;
   onAddTransaction: (tx: Omit<Transaction, 'id'>, newGoalNameIfMissing?: string) => void;
   onDeleteTransaction: (id: string) => void;
+  onDeleteGoal: (id: string) => void;
   onNavigate: (tab: NavTab) => void;
   onEditTransaction: (tx: Transaction) => void;
 }
@@ -61,6 +62,7 @@ export function DashboardView({
   darkMode,
   onAddTransaction,
   onDeleteTransaction,
+  onDeleteGoal,
   onNavigate,
   onEditTransaction,
 }: DashboardViewProps) {
@@ -322,12 +324,12 @@ export function DashboardView({
                       {g.name}
                     </option>
                   ))}
-                  <option value="__new__">+ Créer un nouveau nom...</option>
+                  <option value="__new__">+ Nouvelle épargne...</option>
                 </select>
               ) : (
                 <input
                   type="text"
-                  placeholder="Nom de l’épargne (ex : Voyage)"
+                  placeholder="Nom (ex : Voyage, Urgence)"
                   value={newGoalName}
                   onChange={(e) => setNewGoalName(e.target.value)}
                   className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/70 px-3.5 py-2.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-teal-500/40"
@@ -355,20 +357,20 @@ export function DashboardView({
               <input
                 type="text"
                 required
-                placeholder="Nom de l’épargne..."
+                placeholder="Nom..."
                 value={newGoalName}
                 onChange={(e) => setNewGoalName(e.target.value)}
-                className="w-1/2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/70 px-3 py-2.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-teal-500/40"
+                className="w-2/5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/70 px-3 py-2.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-teal-500/40"
               />
             )}
             <input
               type="text"
               placeholder={
                 quickType === 'income'
-                  ? 'Comment c’est entré ? (Mobile Money, Espèces...)'
+                  ? 'Comment c’est entré ? (ex : Mobile Money)'
                   : quickType === 'savings'
-                  ? 'D’où ça vient ? (Salaire, Extra...)'
-                  : 'Détail (Taxi, Marché, Facture...)'
+                  ? 'D’où ça vient ? (ex : Salaire)'
+                  : 'Détail (ex : Taxi, Marché...)'
               }
               value={quickDetail}
               onChange={(e) => setQuickDetail(e.target.value)}
@@ -441,12 +443,12 @@ export function DashboardView({
           <div className="text-2xl font-extrabold tabular-nums">
             {formatMoney(stats.savedPeriod, currency)}
           </div>
-          <div className="mt-2 flex items-center justify-between text-xs text-teal-50">
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-1 text-xs text-teal-50">
             <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-white/20 font-semibold">
-              {stats.savingsRate}% des entrées
+              {stats.savingsRate}% épargné
             </span>
             <span className="opacity-90 tabular-nums">
-              Cumul : {formatMoney(stats.totalAllTimeSaved, currency)}
+              Total : {formatMoney(stats.totalAllTimeSaved, currency)}
             </span>
           </div>
         </div>
@@ -470,8 +472,8 @@ export function DashboardView({
           >
             {formatMoney(stats.availableBalance, currency)}
           </div>
-          <div className="mt-2 flex items-center justify-between text-xs text-slate-400">
-            <span>Entrées − Dépenses − Épargne</span>
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-1 text-xs text-slate-400">
+            <span>Reste en poche</span>
             {selectedMonth !== 'all' && (
               <span className="font-semibold text-slate-600 dark:text-slate-300 tabular-nums">
                 Global : {formatMoney(stats.totalAllTimeAvailable, currency)}
@@ -602,13 +604,30 @@ export function DashboardView({
                   : 100;
                 return (
                   <div key={goal.id} className="space-y-1.5">
-                    <div className="flex items-center justify-between text-xs">
+                    <div className="flex items-center justify-between gap-2 text-xs">
                       <span className="font-semibold text-slate-800 dark:text-slate-200 truncate">
                         {goal.name}
                       </span>
-                      <span className="font-bold text-slate-900 dark:text-white tabular-nums">
-                        {formatMoney(goal.currentAmount, currency)}
-                      </span>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <span className="font-bold text-slate-900 dark:text-white tabular-nums">
+                          {formatMoney(goal.currentAmount, currency)}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (
+                              goal.currentAmount === 0 ||
+                              window.confirm(`Supprimer l’épargne « ${goal.name} » ?`)
+                            ) {
+                              onDeleteGoal(goal.id);
+                            }
+                          }}
+                          className="p-1 rounded-md text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-500/15 transition-colors cursor-pointer"
+                          title="Supprimer cette épargne"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
                     </div>
                     {hasTarget && (
                       <div className="h-2 w-full rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
