@@ -21,6 +21,7 @@ import type {
   CurrencyCode,
   SavingsGoal,
   SavingsSurvey,
+  SavingsSurveyResponse,
   Transaction,
 } from '../types/finance';
 import { formatDateFR, formatMoney } from '../utils/format';
@@ -32,6 +33,7 @@ interface SavingsViewProps {
   allTransactions: Transaction[];
   goals: SavingsGoal[];
   surveys: SavingsSurvey[];
+  surveyResponses?: SavingsSurveyResponse[];
   currency: CurrencyCode;
   onAddGoal: (goal: Omit<SavingsGoal, 'id'>, initialSource?: string) => ActionResult;
   onUpdateGoal: (id: string, updates: Partial<SavingsGoal>) => void;
@@ -61,6 +63,7 @@ export function SavingsView({
   allTransactions,
   goals,
   surveys,
+  surveyResponses = [],
   currency,
   onAddGoal,
   onUpdateGoal,
@@ -1066,13 +1069,15 @@ export function SavingsView({
               .filter((s) => showHiddenSurveys || !s.hidden)
               .map((survey) => {
                 const surveyUrl = buildSharedSurveyUrl(survey);
+                const responses = surveyResponses.filter((r) => r.surveyId === survey.id);
                 return (
                   <div
                     key={survey.id}
-                    className={`rounded-xl border border-zinc-200 dark:border-zinc-800 p-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 ${
+                    className={`rounded-xl border border-zinc-200 dark:border-zinc-800 p-3.5 space-y-3 ${
                       survey.hidden ? 'opacity-65' : ''
                     }`}
                   >
+                    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                     <div className="min-w-0 space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="text-sm font-bold text-zinc-900 dark:text-white truncate">
@@ -1175,6 +1180,75 @@ export function SavingsView({
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
                     </div>
+                    </div>
+
+                    {responses.length > 0 && (
+                      <div className="rounded-lg bg-zinc-50 dark:bg-zinc-900/60 border border-zinc-200 dark:border-zinc-800 p-3 space-y-2">
+                        <div className="text-[11px] font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+                          Réponses reçues ({responses.length})
+                        </div>
+                        <div className="space-y-2">
+                          {responses.map((resp) => (
+                            <div
+                              key={resp.id}
+                              className="rounded-lg surface-panel border p-2.5 text-xs space-y-1.5"
+                            >
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <div className="flex items-center gap-2">
+                                  <span
+                                    className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold ${
+                                      resp.accepted !== false
+                                        ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                                        : 'bg-red-500/15 text-red-600 dark:text-red-400'
+                                    }`}
+                                  >
+                                    {resp.accepted !== false ? 'Oui' : 'Non (Dommage)'}
+                                  </span>
+                                  <span className="font-bold text-zinc-900 dark:text-white">
+                                    {resp.contributorName}
+                                  </span>
+                                </div>
+                                <span className="text-[11px] text-zinc-400">
+                                  {formatDateFR(resp.createdAt.slice(0, 10))}
+                                </span>
+                              </div>
+
+                              {resp.questionAnswers && resp.questionAnswers.length > 0 && (
+                                <div className="space-y-0.5 text-[11px] text-zinc-600 dark:text-zinc-300">
+                                  {resp.questionAnswers.map((qa, i) => (
+                                    <div key={i} className="flex items-center justify-between gap-2">
+                                      <span className="truncate">
+                                        {i + 1}. {qa.question}
+                                      </span>
+                                      <span
+                                        className={`font-bold shrink-0 ${
+                                          qa.answer === 'yes'
+                                            ? 'text-emerald-600 dark:text-emerald-400'
+                                            : 'text-red-600 dark:text-red-400'
+                                        }`}
+                                      >
+                                        {qa.answer === 'yes' ? 'Oui' : 'Non'}
+                                      </span>
+                                    </div>
+                                  ))}
+                                </div>
+                              )}
+
+                              {resp.accepted !== false && resp.amount > 0 && (
+                                <div className="pt-1 border-t border-zinc-200 dark:border-zinc-800 flex flex-wrap items-center justify-between gap-2 font-bold">
+                                  <span className="text-zinc-700 dark:text-zinc-200">
+                                    Objectif : {resp.objectiveName || resp.contributorName}
+                                  </span>
+                                  <span className="text-emerald-600 dark:text-emerald-400 tabular-nums">
+                                    Cible : {formatMoney(resp.amount, currency)}
+                                  </span>
+                                </div>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
                   </div>
                 );
               })}

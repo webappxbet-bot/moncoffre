@@ -8,6 +8,7 @@ import {
   deleteGoalFromSupabase,
   deleteSurveyFromSupabase,
   fetchSurveyGoalsFromSharedGoals,
+  fetchSurveyResponsesFromSharedGoals,
   fetchSurveyResponsesFromSupabase,
   getCloudSyncStatus,
   isSupabaseConfigured,
@@ -24,6 +25,7 @@ import type {
   FinanceState,
   SavingsGoal,
   SavingsSurvey,
+  SavingsSurveyResponse,
   Transaction,
 } from '../types/finance';
 import { convertCurrencyAmount, formatMoney } from '../utils/format';
@@ -143,6 +145,7 @@ function loadStateFromKey(storageKey: string): FinanceState {
           goals: recomputeGoalsFromTransactions(goals, parsed.transactions),
           budgets: Array.isArray(parsed.budgets) ? parsed.budgets : fallback.budgets,
           surveys: Array.isArray(parsed.surveys) ? parsed.surveys : [],
+          surveyResponses: Array.isArray(parsed.surveyResponses) ? parsed.surveyResponses : [],
           currency: parsed.currency ?? fallback.currency,
           savingsTargetRate:
             typeof parsed.savingsTargetRate === 'number'
@@ -832,6 +835,7 @@ export function useFinanceStore(userId?: string | null) {
       goals: [],
       budgets: [],
       surveys: [],
+      surveyResponses: [],
     }));
   };
 
@@ -927,15 +931,32 @@ export function useFinanceStore(userId?: string | null) {
     let cancelled = false;
     const syncResponses = async () => {
       const surveyIds = surveyList.map((s) => s.id);
-      const [responses, sharedSurveyGoals] = await Promise.all([
+      const [responses, sharedRespGoals, sharedSurveyGoals] = await Promise.all([
         fetchSurveyResponsesFromSupabase(surveyIds),
+        fetchSurveyResponsesFromSharedGoals(surveyIds),
         fetchSurveyGoalsFromSharedGoals(surveyIds),
       ]);
-      if (cancelled || (responses.length === 0 && sharedSurveyGoals.length === 0)) return;
+      if (
+        cancelled ||
+        (responses.length === 0 &&
+          sharedRespGoals.length === 0 &&
+          sharedSurveyGoals.length === 0)
+      ) {
+        return;
+      }
 
       commitState((prev) => {
         const existingGoalIds = new Set(prev.goals.map((g) => g.id));
+        const existingRespIds = new Set((prev.surveyResponses ?? []).map((r) => r.id));
         const newGoals: SavingsGoal[] = [];
+        const newResponses: SavingsSurveyResponse[] = [];
+
+        for (const r of sharedRespGoals) {
+          if (!existingRespIds.has(r.id)) {
+            existingRespIds.add(r.id);
+            newResponses.push(r);
+          }
+        }
 
         for (const item of sharedSurveyGoals) {
           if (existingGoalIds.has(item.goal.id)) continue;
@@ -966,10 +987,11 @@ export function useFinanceStore(userId?: string | null) {
           });
         }
 
-        if (newGoals.length === 0) return prev;
+        if (newGoals.length === 0 && newResponses.length === 0) return prev;
         return {
           ...prev,
           goals: [...prev.goals, ...newGoals],
+          surveyResponses: [...newResponses, ...(prev.surveyResponses ?? [])],
         };
       });
     };

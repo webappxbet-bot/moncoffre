@@ -13,16 +13,18 @@ import { CURRENCIES } from '../data/defaults';
 import {
   fetchSharedGoalFromSupabase,
   isSupabaseConfigured,
+  saveSurveyResponseToSharedGoals,
   submitSurveyResponseToSupabase,
   supabase,
   syncGoalToSupabase,
 } from '../lib/supabase';
-import type { SavingsGoal, SavingsSurvey } from '../types/finance';
+import type { SavingsGoal, SavingsSurvey, SavingsSurveyResponse } from '../types/finance';
 import { formatMoney } from '../utils/format';
 import {
   buildSharedGoalUrl,
   createGoalFromSurveyInLocalStorage,
   readLiveGoalFromLocalStorage,
+  saveSurveyResponseInLocalStorage,
   slugifyGoalName,
   type SharedGoalPayload,
 } from '../utils/share';
@@ -38,6 +40,9 @@ export function SurveyRunner({ survey }: SurveyRunnerProps) {
       : ['Souhaitez-vous participer à cette épargne ?'];
 
   const [currentStep, setCurrentStep] = useState(0);
+  const [questionAnswers, setQuestionAnswers] = useState<
+    { question: string; answer: 'yes' | 'no' }[]
+  >([]);
   const [declined, setDeclined] = useState(false);
   const [amount, setAmount] = useState('');
   const [goalTitle, setGoalTitle] = useState('');
@@ -167,16 +172,28 @@ export function SurveyRunner({ survey }: SurveyRunnerProps) {
         icon: 'PiggyBank',
       };
 
+      const fullAnswers =
+        questionAnswers.length > 0
+          ? questionAnswers
+          : questions.map((q) => ({ question: q, answer: 'yes' as const }));
+
+      const detailedResp: SavingsSurveyResponse = {
+        id: `resp_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        surveyId: survey.id,
+        contributorName: cleanName || cleanObjective,
+        accepted: true,
+        questionAnswers: fullAnswers,
+        objectiveName: cleanObjective,
+        amount: numericAmount,
+        goalId: goal.id,
+        createdAt: new Date().toISOString(),
+      };
+      saveSurveyResponseInLocalStorage(detailedResp);
+
       if (isSupabaseConfigured) {
         await Promise.all([
-          submitSurveyResponseToSupabase({
-            id: `resp_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-            surveyId: survey.id,
-            contributorName: finalGoalName,
-            amount: numericAmount,
-            goalId: goal.id,
-            createdAt: new Date().toISOString(),
-          }),
+          submitSurveyResponseToSupabase(detailedResp),
+          saveSurveyResponseToSharedGoals(detailedResp, survey.currency),
           syncGoalToSupabase(goal, [], survey.currency, `survey:${survey.id}`),
         ]);
       }
@@ -326,6 +343,7 @@ export function SurveyRunner({ survey }: SurveyRunnerProps) {
           onClick={() => {
             setDeclined(false);
             setCurrentStep(0);
+            setQuestionAnswers([]);
           }}
           className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 text-xs font-bold text-zinc-800 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-700 cursor-pointer"
         >
@@ -351,14 +369,41 @@ export function SurveyRunner({ survey }: SurveyRunnerProps) {
         <div className="grid grid-cols-2 gap-2.5">
           <button
             type="button"
-            onClick={() => setCurrentStep((s) => s + 1)}
+            onClick={() => {
+              setQuestionAnswers((prev) => [
+                ...prev,
+                { question: questions[currentStep], answer: 'yes' },
+              ]);
+              setCurrentStep((s) => s + 1);
+            }}
             className="py-2.5 rounded-xl text-xs font-extrabold bg-emerald-600 hover:bg-emerald-700 text-white transition-colors cursor-pointer"
           >
             Oui
           </button>
           <button
             type="button"
-            onClick={() => setDeclined(true)}
+            onClick={() => {
+              const finalAnswers = [
+                ...questionAnswers,
+                { question: questions[currentStep], answer: 'no' as const },
+              ];
+              setQuestionAnswers(finalAnswers);
+              setDeclined(true);
+              const noResp: SavingsSurveyResponse = {
+                id: `resp_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+                surveyId: survey.id,
+                contributorName: 'Participant',
+                accepted: false,
+                questionAnswers: finalAnswers,
+                amount: 0,
+                goalId: '',
+                createdAt: new Date().toISOString(),
+              };
+              saveSurveyResponseInLocalStorage(noResp);
+              if (isSupabaseConfigured) {
+                void saveSurveyResponseToSharedGoals(noResp, survey.currency);
+              }
+            }}
             className="py-2.5 rounded-xl text-xs font-extrabold bg-red-600 hover:bg-red-700 text-white transition-colors cursor-pointer"
           >
             Non

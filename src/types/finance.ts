@@ -66,6 +66,9 @@ export interface SavingsSurveyResponse {
   id: string;
   surveyId: string;
   contributorName: string;
+  accepted?: boolean;
+  questionAnswers?: { question: string; answer: 'yes' | 'no' }[];
+  objectiveName?: string;
   amount: number;
   goalId: string;
   createdAt: string;
@@ -76,6 +79,7 @@ export interface FinanceState {
   goals: SavingsGoal[];
   budgets: CategoryBudget[];
   surveys?: SavingsSurvey[];
+  surveyResponses?: SavingsSurveyResponse[];
   currency: CurrencyCode;
   savingsTargetRate: number; // Percentage, e.g., 20
   darkMode: boolean;

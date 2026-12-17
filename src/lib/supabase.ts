@@ -507,6 +507,96 @@ export async function fetchSurveyGoalsFromSharedGoals(
   });
 }
 
+export async function saveSurveyResponseToSharedGoals(
+  response: SavingsSurveyResponse,
+  currency: CurrencyCode
+): Promise<boolean> {
+  if (!supabase || sharedGoalsTableMissing) return false;
+  const metaPayload = JSON.stringify({
+    accepted: Boolean(response.accepted),
+    objectiveName: response.objectiveName ?? '',
+    qa: response.questionAnswers ?? [],
+  });
+  const { error } = await supabase.from('shared_goals').upsert(
+    {
+      id: response.id,
+      user_id: null,
+      owner_code: `survey_resp:${response.surveyId}`,
+      name: response.contributorName || 'Participant',
+      current_amount: response.accepted ? 1 : 0,
+      target_amount: response.amount || 0,
+      deadline: null,
+      color: response.accepted ? '#16a34a' : '#dc2626',
+      icon: 'ClipboardList',
+      currency,
+      deposits: [
+        {
+          date: response.createdAt,
+          amount: response.amount || 0,
+          source: metaPayload,
+        },
+      ],
+      updated_at: response.createdAt,
+    },
+    { onConflict: 'id' }
+  );
+  if (error) {
+    if (isMissingTableError(error)) sharedGoalsTableMissing = true;
+    return false;
+  }
+  return true;
+}
+
+export async function fetchSurveyResponsesFromSharedGoals(
+  surveyIds: string[]
+): Promise<SavingsSurveyResponse[]> {
+  if (!supabase || sharedGoalsTableMissing || surveyIds.length === 0) return [];
+  const ownerCodes = surveyIds.map((id) => `survey_resp:${id}`);
+  const { data, error } = await supabase
+    .from('shared_goals')
+    .select('*')
+    .in('owner_code', ownerCodes);
+  if (error) {
+    if (isMissingTableError(error)) sharedGoalsTableMissing = true;
+    return [];
+  }
+  if (!Array.isArray(data)) return [];
+
+  return data.map((row) => {
+    const oc = String(row.owner_code || '');
+    const surveyId = oc.startsWith('survey_resp:') ? oc.slice('survey_resp:'.length) : '';
+    const firstDep = Array.isArray(row.deposits) ? row.deposits[0] : null;
+    let accepted = Number(row.current_amount) > 0;
+    let objectiveName = '';
+    let questionAnswers: { question: string; answer: 'yes' | 'no' }[] = [];
+    if (firstDep?.source) {
+      try {
+        const parsed = JSON.parse(String(firstDep.source)) as {
+          accepted?: boolean;
+          objectiveName?: string;
+          qa?: { question: string; answer: 'yes' | 'no' }[];
+        };
+        if (typeof parsed.accepted === 'boolean') accepted = parsed.accepted;
+        objectiveName = parsed.objectiveName ?? '';
+        if (Array.isArray(parsed.qa)) questionAnswers = parsed.qa;
+      } catch {
+        // Ignore parse error
+      }
+    }
+    return {
+      id: row.id,
+      surveyId,
+      contributorName: row.name || 'Participant',
+      accepted,
+      questionAnswers,
+      objectiveName: objectiveName || undefined,
+      amount: Number(row.target_amount) || 0,
+      goalId: '',
+      createdAt: String(row.updated_at || new Date().toISOString()),
+    };
+  });
+}
+
 export async function deleteSurveyFromSupabase(
   surveyId: string,
   ownerCode: string,

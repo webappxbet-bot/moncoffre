@@ -696,6 +696,7 @@ export function App() {
                 allTransactions={state.transactions}
                 goals={state.goals}
                 surveys={state.surveys ?? []}
+                surveyResponses={state.surveyResponses ?? []}
                 currency={state.currency}
                 onAddGoal={addGoal}
                 onUpdateGoal={updateGoal}

@@ -3,6 +3,7 @@ import type {
   FinanceState,
   SavingsGoal,
   SavingsSurvey,
+  SavingsSurveyResponse,
   Transaction,
 } from '../types/finance';
 
@@ -421,5 +422,31 @@ export function createGoalFromSurveyInLocalStorage(
     return resultGoal;
   } catch {
     return null;
+  }
+}
+
+export function saveSurveyResponseInLocalStorage(response: SavingsSurveyResponse): void {
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (!k || (k !== STORAGE_KEY && !k.startsWith('moncoffre_user_'))) continue;
+      const raw = localStorage.getItem(k);
+      if (!raw) continue;
+      const state = JSON.parse(raw) as FinanceState;
+      if (state.surveys?.some((s) => s.id === response.surveyId)) {
+        const existing = state.surveyResponses ?? [];
+        if (existing.some((r) => r.id === response.id)) return;
+        localStorage.setItem(
+          k,
+          JSON.stringify({
+            ...state,
+            surveyResponses: [response, ...existing],
+          })
+        );
+        return;
+      }
+    }
+  } catch {
+    // Ignore storage error
   }
 }
