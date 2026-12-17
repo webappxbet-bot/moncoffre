@@ -179,6 +179,9 @@ export function useFinanceStore(userId?: string | null) {
       for (const goal of nextState.goals) {
         await syncGoalToSupabase(goal, nextState.transactions, nextState.currency, code, uid);
       }
+      for (const srv of nextState.surveys ?? []) {
+        await syncSurveyToSupabase(srv, code, uid);
+      }
       setCloudStatus(wsOk ? 'synced' : getCloudSyncStatus(Boolean(uid)));
     },
     []
@@ -906,12 +909,13 @@ export function useFinanceStore(userId?: string | null) {
   };
 
   const deleteSurvey = (id: string) => {
+    const target = (state.surveys ?? []).find((s) => s.id === id);
     commitState((prev) => ({
       ...prev,
       surveys: (prev.surveys ?? []).filter((s) => s.id !== id),
     }));
     if (isSupabaseConfigured) {
-      void deleteSurveyFromSupabase(id, workspaceCode, userId);
+      void deleteSurveyFromSupabase(id, workspaceCode, userId, target?.goalId);
     }
   };
 

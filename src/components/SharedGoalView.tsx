@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Calendar, CheckCircle2, ClipboardList, Lock, PiggyBank, RefreshCw } from 'lucide-react';
 import {
+  fetchGoalSurveyFromSupabase,
   fetchSharedGoalFromSupabase,
   isSupabaseConfigured,
   supabase,
@@ -41,7 +42,19 @@ export function SharedGoalView({ goalId }: SharedGoalViewProps) {
 
   const loadLatest = useCallback(async () => {
     if (isSupabaseConfigured) {
-      const remote = await fetchSharedGoalFromSupabase(goalId);
+      const [remote, remoteSurvey] = await Promise.all([
+        fetchSharedGoalFromSupabase(goalId),
+        fetchGoalSurveyFromSupabase(goalId),
+      ]);
+      if (remoteSurvey) {
+        setEmbeddedSurvey(remoteSurvey);
+      } else {
+        const localSurvey =
+          readActiveSurveyForGoalFromLocalStorage(goalId) ??
+          getSharedGoalFallbackFromUrl(goalId)?.embeddedSurvey ??
+          null;
+        setEmbeddedSurvey(localSurvey);
+      }
       if (remote) {
         setData({
           id: remote.id,
@@ -73,9 +86,7 @@ export function SharedGoalView({ goalId }: SharedGoalViewProps) {
       readActiveSurveyForGoalFromLocalStorage(goalId) ??
       getSharedGoalFallbackFromUrl(goalId)?.embeddedSurvey ??
       null;
-    if (localSurvey) {
-      setEmbeddedSurvey(localSurvey);
-    }
+    setEmbeddedSurvey(localSurvey);
     setLoading(false);
   }, [goalId]);
 
@@ -84,9 +95,11 @@ export function SharedGoalView({ goalId }: SharedGoalViewProps) {
 
     // 1. Live sync across browser tabs on same device
     const onStorage = (e: StorageEvent) => {
-      if (e.key === STORAGE_KEY) {
+      if (e.key === STORAGE_KEY || (e.key && e.key.startsWith('moncoffre_user_'))) {
         const local = readLiveGoalFromLocalStorage(goalId);
         if (local) setData(local);
+        const localSurvey = readActiveSurveyForGoalFromLocalStorage(goalId);
+        setEmbeddedSurvey(localSurvey);
       }
     };
     window.addEventListener('storage', onStorage);
@@ -103,6 +116,18 @@ export function SharedGoalView({ goalId }: SharedGoalViewProps) {
             schema: 'public',
             table: 'shared_goals',
             filter: `id=eq.${goalId}`,
+          },
+          () => {
+            void loadLatest();
+          }
+        )
+        .on(
+          'postgres_changes',
+          {
+            event: '*',
+            schema: 'public',
+            table: 'shared_goals',
+            filter: `id=eq.survey_for_${goalId}`,
           },
           () => {
             void loadLatest();

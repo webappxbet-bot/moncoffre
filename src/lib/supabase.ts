@@ -279,6 +279,42 @@ export async function syncSurveyToSupabase(
   ownerCode: string,
   userId?: string | null
 ): Promise<boolean> {
+  // Also mirror linked goal surveys into existing `shared_goals` table so /e/<goalId>
+  // always shows the live survey across any device without requiring extra SQL tables.
+  if (supabase && !sharedGoalsTableMissing && survey.goalId) {
+    const metaPayload = JSON.stringify({
+      q: survey.questions ?? [],
+      ap: survey.amountPrompt ?? 'Combien ?',
+      s: survey.suggestedAmounts ?? [],
+      h: Boolean(survey.hidden),
+      d: survey.description ?? '',
+      c: survey.currency,
+    });
+    await supabase.from('shared_goals').upsert(
+      {
+        id: `survey_for_${survey.goalId}`,
+        user_id: userId ?? null,
+        owner_code: `goal_survey:${survey.goalId}`,
+        name: survey.title,
+        current_amount: survey.validated && !survey.hidden ? 1 : 0,
+        target_amount: 0,
+        deadline: null,
+        color: '#16a34a',
+        icon: 'ClipboardList',
+        currency: survey.currency,
+        deposits: [
+          {
+            date: survey.id,
+            amount: survey.validated && !survey.hidden ? 1 : 0,
+            source: metaPayload,
+          },
+        ],
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: 'id' }
+    );
+  }
+
   if (!supabase || sharedSurveysTableMissing) return false;
 
   const { error } = await supabase.from('shared_surveys').upsert(
@@ -303,6 +339,56 @@ export async function syncSurveyToSupabase(
     return false;
   }
   return true;
+}
+
+export async function fetchGoalSurveyFromSupabase(
+  goalId: string
+): Promise<SavingsSurvey | null> {
+  if (!supabase || sharedGoalsTableMissing) return null;
+
+  const { data, error } = await supabase
+    .from('shared_goals')
+    .select('*')
+    .eq('id', `survey_for_${goalId}`)
+    .maybeSingle();
+
+  if (error) {
+    if (isMissingTableError(error)) {
+      sharedGoalsTableMissing = true;
+    }
+    return null;
+  }
+  if (!data) return null;
+
+  const firstDep = Array.isArray(data.deposits) ? data.deposits[0] : null;
+  if (!firstDep || Number(firstDep.amount) <= 0) return null;
+
+  try {
+    const meta = JSON.parse(String(firstDep.source || '{}')) as {
+      q?: string[];
+      ap?: string;
+      s?: number[];
+      h?: boolean;
+      d?: string;
+      c?: CurrencyCode;
+    };
+    if (meta.h) return null;
+    return {
+      id: String(firstDep.date || `srv_${goalId}`),
+      goalId,
+      title: data.name,
+      description: meta.d || undefined,
+      questions: Array.isArray(meta.q) ? meta.q : [],
+      amountPrompt: meta.ap || 'Combien ?',
+      suggestedAmounts: Array.isArray(meta.s) ? meta.s : [],
+      currency: meta.c ?? data.currency ?? 'XOF',
+      validated: true,
+      hidden: false,
+      createdAt: String(data.updated_at || '').slice(0, 10),
+    };
+  } catch {
+    return null;
+  }
 }
 
 export async function fetchSharedSurveyFromSupabase(
@@ -424,8 +510,12 @@ export async function fetchSurveyGoalsFromSharedGoals(
 export async function deleteSurveyFromSupabase(
   surveyId: string,
   ownerCode: string,
-  userId?: string | null
+  userId?: string | null,
+  goalId?: string | null
 ): Promise<void> {
+  if (supabase && !sharedGoalsTableMissing && goalId) {
+    await supabase.from('shared_goals').delete().eq('id', `survey_for_${goalId}`);
+  }
   if (!supabase || sharedSurveysTableMissing) return;
   let query = supabase.from('shared_surveys').delete().eq('id', surveyId);
   if (userId) {
