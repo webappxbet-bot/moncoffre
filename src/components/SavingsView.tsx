@@ -52,6 +52,7 @@ interface SavingsViewProps {
   }) => ActionResult;
   onToggleSurveyValidated: (id: string) => void;
   onToggleSurveyHidden: (id: string) => void;
+  onLinkSurveyToGoal?: (surveyId: string, goalId: string) => void;
   onDeleteSurvey: (id: string) => void;
 }
 
@@ -73,6 +74,7 @@ export function SavingsView({
   onAddSurvey,
   onToggleSurveyValidated,
   onToggleSurveyHidden,
+  onLinkSurveyToGoal,
   onDeleteSurvey,
 }: SavingsViewProps) {
   const [showNewGoal, setShowNewGoal] = useState(false);
@@ -1107,6 +1109,27 @@ export function SavingsView({
                       <p className="text-xs text-zinc-500 dark:text-zinc-400">
                         {(survey.questions?.length ?? 1)} question(s) Oui/Non + « {survey.amountPrompt || 'Combien ?'} »
                       </p>
+                      {onLinkSurveyToGoal && goals.length > 0 && (
+                        <div className="flex flex-wrap items-center gap-2 pt-1">
+                          <span className="text-[11px] font-semibold text-zinc-500">
+                            Afficher sur le lien de :
+                          </span>
+                          <select
+                            value={survey.goalId ?? ''}
+                            onChange={(e) => onLinkSurveyToGoal(survey.id, e.target.value)}
+                            className="rounded-lg surface-input border px-2 py-1 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
+                          >
+                            <option value="">Aucune (lien sondage uniquement)</option>
+                            {goals
+                              .filter((g) => !g.parentGoalId)
+                              .map((g) => (
+                                <option key={g.id} value={g.id}>
+                                  {g.name}
+                                </option>
+                              ))}
+                          </select>
+                        </div>
+                      )}
                     </div>
 
                     <div className="flex flex-wrap items-center gap-1.5 shrink-0">

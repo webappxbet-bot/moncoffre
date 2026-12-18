@@ -912,6 +912,26 @@ export function useFinanceStore(userId?: string | null) {
     }
   };
 
+  const linkSurveyToGoal = (surveyId: string, goalId: string) => {
+    const goal = state.goals.find((g) => g.id === goalId);
+    let updated: SavingsSurvey | undefined;
+    commitState((prev) => ({
+      ...prev,
+      surveys: (prev.surveys ?? []).map((s) => {
+        if (s.id !== surveyId) return s;
+        updated = {
+          ...s,
+          goalId: goal?.id || undefined,
+          goalName: goal?.name || undefined,
+        };
+        return updated;
+      }),
+    }));
+    if (isSupabaseConfigured && updated) {
+      void syncSurveyToSupabase(updated, workspaceCode, userId);
+    }
+  };
+
   const deleteSurvey = (id: string) => {
     const target = (state.surveys ?? []).find((s) => s.id === id);
     commitState((prev) => ({
@@ -1071,6 +1091,7 @@ export function useFinanceStore(userId?: string | null) {
     addSurvey,
     toggleSurveyValidated,
     toggleSurveyHidden,
+    linkSurveyToGoal,
     deleteSurvey,
     setBudgetLimit,
     applyAutoBudgets,

@@ -80,6 +80,7 @@ export function App() {
     addSurvey,
     toggleSurveyValidated,
     toggleSurveyHidden,
+    linkSurveyToGoal,
     deleteSurvey,
     setBudgetLimit,
     applyAutoBudgets,
@@ -706,6 +707,7 @@ export function App() {
                 onAddSurvey={addSurvey}
                 onToggleSurveyValidated={toggleSurveyValidated}
                 onToggleSurveyHidden={toggleSurveyHidden}
+                onLinkSurveyToGoal={linkSurveyToGoal}
                 onDeleteSurvey={confirmDeleteSurvey}
               />
             )}
