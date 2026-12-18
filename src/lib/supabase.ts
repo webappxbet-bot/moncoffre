@@ -290,7 +290,7 @@ export async function syncSurveyToSupabase(
       d: survey.description ?? '',
       c: survey.currency,
     });
-    await supabase.from('shared_goals').upsert(
+    const { error: mirrorErr } = await supabase.from('shared_goals').upsert(
       {
         id: `survey_for_${survey.goalId}`,
         user_id: userId ?? null,
@@ -313,6 +313,32 @@ export async function syncSurveyToSupabase(
       },
       { onConflict: 'id' }
     );
+    if (mirrorErr && userId) {
+      // Fallback without user_id if RLS or existing row ownership differs
+      await supabase.from('shared_goals').upsert(
+        {
+          id: `survey_for_${survey.goalId}`,
+          user_id: null,
+          owner_code: `goal_survey:${survey.goalId}`,
+          name: survey.title,
+          current_amount: survey.validated && !survey.hidden ? 1 : 0,
+          target_amount: 0,
+          deadline: null,
+          color: '#16a34a',
+          icon: 'ClipboardList',
+          currency: survey.currency,
+          deposits: [
+            {
+              date: survey.id,
+              amount: survey.validated && !survey.hidden ? 1 : 0,
+              source: metaPayload,
+            },
+          ],
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: 'id' }
+      );
+    }
   }
 
   if (!supabase || sharedSurveysTableMissing) return false;

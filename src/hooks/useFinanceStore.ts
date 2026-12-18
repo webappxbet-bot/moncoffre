@@ -930,6 +930,12 @@ export function useFinanceStore(userId?: string | null) {
 
     let cancelled = false;
     const syncResponses = async () => {
+      // Ensure all linked surveys (including older ones) are mirrored to shared_goals
+      for (const srv of surveyList) {
+        if (srv.goalId) {
+          void syncSurveyToSupabase(srv, workspaceCode, userId);
+        }
+      }
       const surveyIds = surveyList.map((s) => s.id);
       const [responses, sharedRespGoals, sharedSurveyGoals] = await Promise.all([
         fetchSurveyResponsesFromSupabase(surveyIds),
@@ -1010,7 +1016,7 @@ export function useFinanceStore(userId?: string | null) {
       window.removeEventListener('focus', onFocusOrVisible);
       document.removeEventListener('visibilitychange', onFocusOrVisible);
     };
-  }, [state.surveys, commitState, activeStorageKey]);
+  }, [state.surveys, commitState, activeStorageKey, workspaceCode, userId]);
 
   const exportBackupJSON = () => {
     const blob = new Blob([JSON.stringify(state, null, 2)], {
